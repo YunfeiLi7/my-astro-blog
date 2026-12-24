@@ -40,15 +40,15 @@ const { posts } = Astro.props;
 
 <style>
   .semantic-neighbors {
-    --neighbors-ink: hsl(var(--bc) / 0.92);
-    --neighbors-muted: hsl(var(--bc) / 0.58);
-    --neighbors-line: hsl(var(--bc) / 0.14);
-    --neighbors-accent: hsl(var(--p) / 0.86);
+    --neighbors-ink: oklch(var(--bc) / 0.92);
+    --neighbors-muted: oklch(var(--bc) / 0.72);
+    --neighbors-line: oklch(var(--bc) / 0.14);
+    --neighbors-accent: oklch(var(--p) / 0.86);
     margin: 2.2rem 0 1.8rem;
     padding: 1.25rem;
     border: 1px solid var(--neighbors-line);
-    border-radius: 0.95rem;
-    background: hsl(var(--b2) / 0.42);
+    border-radius: var(--rounded-box);
+    background: oklch(var(--b2) / 0.42);
   }
 
   .semantic-neighbors-heading {
@@ -93,14 +93,14 @@ const { posts } = Astro.props;
     border-radius: 0.65rem;
     color: inherit;
     text-decoration: none;
-    background: hsl(var(--b1) / 0.32);
+    background: oklch(var(--b1) / 0.32);
     transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
   }
 
   .semantic-neighbor:hover,
   .semantic-neighbor:focus-visible {
     border-color: var(--neighbors-line);
-    background: hsl(var(--b1) / 0.72);
+    background: oklch(var(--b1) / 0.72);
     transform: translateY(-2px);
   }
 

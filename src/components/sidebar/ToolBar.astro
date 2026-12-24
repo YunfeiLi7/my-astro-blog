@@ -1,44 +1,17 @@
 ---
 import { t } from "@config";
 import { Icon } from "astro-icon/components";
-import Card from "../cards/Card.astro";
-import ThemeToggle from "../widgets/ThemeToggle.astro";
+const tools = [
+  { label: t("label.tagPage"), href: "/blog/tags/", icon: "lucide:tag" },
+  { label: t("label.categoryPage"), href: "/blog/categories/", icon: "lucide:folder" },
+  { label: t("label.archivePage"), href: "/blog/archives/", icon: "lucide:archive" },
+];
 ---
 
-<Card>
-  <div class="toolbar-container p-4">
-    <div class="grid grid-cols-4 md:grid-cols-2 lg:grid-cols-4 justify-center items-center gap-4 flex-wrap">
-      <!-- Navigation Buttons -->
-      <a
-        href="/blog/tags"
-        class="btn btn-circle btn-md border-base-content/20 bg-base-100 shadow-sm hover:scale-110"
-        aria-label={t("label.tagPage")}
-        title={t("label.tagPage")}
-      >
-        <Icon name="lucide:tag" class="w-5 h-5" />
-      </a>
-
-      <a
-        href="/blog/categories"
-        class="btn btn-circle btn-md border-base-content/20 bg-base-100 shadow-sm hover:scale-110"
-        aria-label={t("label.categoryPage")}
-        title={t("label.categoryPage")}
-      >
-        <Icon name="lucide:folder" class="w-5 h-5" />
-      </a>
-
-      <a
-        href="/blog/archives"
-        class="btn btn-circle btn-md border-base-content/20 bg-base-100 shadow-sm hover:scale-110"
-        aria-label={t("label.archivePage")}
-        title={t("label.archivePage")}
-      >
-        <Icon name="lucide:archive" class="w-5 h-5" />
-      </a>
-
-      <ThemeToggle className="sidebar-theme" />
-
-      <slot />
-    </div>
-  </div>
-</Card>
+<nav class="flex justify-around" aria-label="文章索引">
+  {tools.map(({ label, href, icon }) => (
+    <a href={href} class="flex flex-col items-center gap-2 hover:text-secondary py-1 text-sm">
+      <Icon name={icon} class="h-5 w-5 text-primary" />{label}
+    </a>
+  ))}
+</nav>

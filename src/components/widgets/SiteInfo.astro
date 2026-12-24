@@ -28,7 +28,7 @@ const pathname = decodeURI(Astro.url.pathname);
 const isHomePage = pathname === "/" || pathname === "/index.html";
 const isBlogPage = pathname === "/blog" || pathname === "/blog/";
 const isAboutPage = pathname.includes("/about");
-const isFriendsPage = pathname.includes("/friends") || pathname.includes("/links");
+const isFriendsPage = pathname.includes("/friend") || pathname.includes("/links");
 const shouldShow = isHomePage || isBlogPage || isAboutPage || isFriendsPage;
 const analyticsEnabled = Boolean(
   import.meta.env.PUBLIC_SUPABASE_URL &&
@@ -37,7 +37,7 @@ const analyticsEnabled = Boolean(
 ---
 
 {shouldShow && (
-  <div class="card bg-base-100 shadow-sm border border-base-200 p-5 mt-4">
+  <div class="paper-sheet site-info p-5 mt-4">
     <h2 class="text-lg font-bold mb-4 flex items-center gap-2 text-base-content">
       <Icon name="lucide:line-chart" class="w-5 h-5 text-primary" />
       <span>网站信息</span>

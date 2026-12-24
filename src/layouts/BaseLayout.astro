@@ -44,6 +44,7 @@ const isAutoBlogPost =
   !pathname.includes("/search") &&
   !/^\/blog\/?(?:\d+\/?)?$/.test(pathname); // 排除 /blog/ 或 /blog/2/ 这种列表分页
 
+const isHome = pathname === "/";
 const displayProgress = showProgress || isAutoBlogPost;
 const resolvedBgImageDark = bgImageDark ?? bgImage;
 const useGallery = !immersive && Astro.props.bgImage === undefined
@@ -96,7 +97,7 @@ const useGallery = !immersive && Astro.props.bgImage === undefined
     </script>
   </head>
 
-  <body class="flex flex-col min-h-screen relative" {...isIndexed ? { "data-pagefind-body": true } : {}}>
+  <body class:list={["flex flex-col min-h-screen relative", { "site-body": !immersive, "site-home": isHome }]} {...isIndexed ? { "data-pagefind-body": true } : {}}>
     
     {/* 👇 只有在文章页才会渲染这个进度条 */}
     {displayProgress && <ReadingProgress />}
@@ -127,25 +128,21 @@ const useGallery = !immersive && Astro.props.bgImage === undefined
         <slot name="fullscreen" />
       </div>
     ) : (
-      <div class={`max-w-6xl mx-auto w-full flex-grow animate-${animateType}`}>
-        <div class="grid grid-cols-1 md:grid-cols-5 lg:grid-cols-4 gap-4 p-4 h-full">
-          <main
-            class="col-span-1 min-w-0 md:col-span-4 lg:col-span-3 bg-transparent order-1 md:order-2 mt-16 md:mt-0 flex flex-col gap-4"
-          >
-            <div class="flex-grow flex flex-col gap-4">
-              <slot />
-            </div>
-          </main>
-          <aside class="col-span-1 bg-transparent order-2 md:order-1 md:top-4">
+      <div class:list={["flex-grow", `animate-${animateType}`, { "reading-layout site-width": !isHome }]}>
+        <main class="min-w-0 flex flex-col gap-5">
+          <slot />
+        </main>
+        {!isHome && (
+          <aside class="min-w-0" data-pagefind-ignore>
             <Sidebar headings={headings} showTOC={showTOC} />
             <slot name="sidebar" />
           </aside>
-        </div>
+        )}
       </div>
     )}
 
     {!immersive && <Footer gallery={useGallery} />}
-    <MobileTOC headings={headings} showTOC={showTOC} />
+    {showTOC && headings.length > 0 && <MobileTOC headings={headings} showTOC={showTOC} />}
     <ScrollToTop />
 
     <script define:vars={{ SITE_THEME }} is:inline>
@@ -193,8 +190,18 @@ const useGallery = !immersive && Astro.props.bgImage === undefined
       });
     </script>
 
-    {/* 把 loading 兜底和两套入场动画用 style is:global 包裹起来 */}
     <style is:global>
+      .reading-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: clamp(1rem, 2.5vw, 2rem);
+        margin-block: clamp(1rem, 3vw, 2.75rem);
+      }
+      @media (min-width: 768px) {
+        .reading-layout {
+          grid-template-columns: minmax(0, 1fr) clamp(12.5rem, 20vw, 16rem);
+        }
+      }
       /* ================= 全局图片 Loading 兜底魔法 (智能避让版) ================= */
       img:not(.core-avatar) {
         background: url('/img/loading.gif') no-repeat center center;
@@ -225,7 +232,7 @@ const useGallery = !immersive && Astro.props.bgImage === undefined
         animation: pulse 0.5s ease-in-out;
       }
       .blog-code-toolbar-copy-success svg {
-        color: #10b981;
+        color: oklch(var(--p));
       }
       @keyframes pulse {
         0% { transform: scale(1); }
@@ -244,10 +251,10 @@ const useGallery = !immersive && Astro.props.bgImage === undefined
 
       /* ================= 文章页：水墨般向上浮现 ================= */
       .animate-fade-up {
-        animation: fade-up 0.8s ease-out forwards;
+        animation: fade-up .4s ease-out;
       }
       @keyframes fade-up {
-        0% { opacity: 0; transform: translateY(20px); }
+        0% { opacity: 0; transform: translateY(5px); }
         100% { opacity: 1; transform: translateY(0); }
       }
     </style>

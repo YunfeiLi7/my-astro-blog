@@ -33,7 +33,7 @@ const articleUrl = "/blog/dog-map/";
 
       <nav class="rail-actions" aria-label="旅蚁足迹工具">
         <a
-          class="rail-button"
+          class="rail-button rail-project"
           href={articleUrl}
           aria-label="阅读旅蚁足迹项目记录"
           data-tooltip="项目记录"
@@ -98,15 +98,15 @@ const articleUrl = "/blog/dog-map/";
   </div>
 </BaseLayout>
 
-<style is:global>
+<style>
   .dog-map-page {
-    --map-bg: #121212;
-    --rail-bg: rgba(22, 22, 22, 0.95);
-    --rail-text: #f5f1e8;
-    --rail-muted: #aaa39a;
-    --rail-line: rgba(245, 241, 232, 0.16);
-    --rail-hover: rgba(245, 241, 232, 0.1);
-    --rail-accent: #e94343;
+    --paper: oklch(var(--b1));
+    --rail-text: oklch(var(--bc));
+    --rail-muted: oklch(var(--bc) / 0.76);
+    --rail-line: oklch(var(--bc) / 0.18);
+    --rail-hover: oklch(var(--p) / 0.09);
+    --rail-accent: oklch(var(--p));
+    --seal: oklch(var(--s));
     isolation: isolate;
     display: grid;
     grid-template-columns: 5.25rem minmax(0, 1fr);
@@ -115,7 +115,7 @@ const articleUrl = "/blog/dog-map/";
     min-height: 34rem;
     overflow: hidden;
     color: var(--rail-text);
-    background: var(--map-bg);
+    background: var(--paper);
   }
 
   .dog-map-rail {
@@ -128,33 +128,42 @@ const articleUrl = "/blog/dog-map/";
     min-width: 0;
     padding: max(1rem, env(safe-area-inset-top)) 0.75rem max(1rem, env(safe-area-inset-bottom));
     border-right: 1px solid var(--rail-line);
-    background: var(--rail-bg);
-    box-shadow: 0 0 2rem rgba(0, 0, 0, 0.18);
+    background: var(--paper);
+    box-shadow: 4px 0 16px rgba(24, 35, 26, 0.08);
   }
 
-  .rail-button {
+  .rail-button,
+  .dog-map-rail :global(.dog-map-theme-toggle) {
     position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 2.75rem;
     height: 2.75rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    flex-shrink: 0;
+    padding: 0;
     border: 1px solid transparent;
-    border-radius: 0.7rem;
+    border-radius: 50%;
     color: var(--rail-muted);
     background: transparent;
+    box-shadow: none;
     transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
   }
 
   .rail-button:hover,
   .rail-button:focus-visible,
+  .dog-map-rail :global(.dog-map-theme-toggle:hover),
+  .dog-map-rail :global(.dog-map-theme-toggle:focus-visible),
   .map-about[open] > summary {
-    color: var(--rail-text);
+    color: var(--rail-accent);
     border-color: var(--rail-line);
     background: var(--rail-hover);
   }
 
   .rail-button:focus-visible,
+  .dog-map-rail :global(.dog-map-theme-toggle:focus-visible),
   .map-about-panel a:focus-visible {
     outline: 2px solid var(--rail-accent);
     outline-offset: 3px;
@@ -170,9 +179,9 @@ const articleUrl = "/blog/dog-map/";
     border: 1px solid var(--rail-line);
     border-radius: 0.4rem;
     color: var(--rail-text);
-    background: #1d1d1d;
+    background: var(--paper);
     content: attr(data-tooltip);
-    font: 600 0.68rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+    font: 500 0.78rem/1.2 var(--font-wenkai);
     pointer-events: none;
   }
 
@@ -181,13 +190,24 @@ const articleUrl = "/blog/dog-map/";
     display: block;
   }
 
+  .rail-open {
+    background: var(--rail-accent);
+    color: var(--paper);
+  }
+
+  .rail-open:hover,
+  .rail-open:focus-visible {
+    background: var(--rail-text);
+    color: var(--paper);
+  }
+
   .map-signature {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.65rem;
-    width: 100%;
-    padding-top: 0.75rem;
+    gap: 0.9rem;
+    min-height: 0;
+    padding: 0.4rem 0;
   }
 
   .signature-mark {
@@ -195,31 +215,39 @@ const articleUrl = "/blog/dog-map/";
     place-items: center;
     width: 2.35rem;
     height: 2.35rem;
-    border-radius: 0.55rem;
-    color: #fff;
-    background: var(--rail-accent);
-    box-shadow: 0 0.5rem 1.2rem rgba(233, 67, 67, 0.24);
+    flex: 0 0 auto;
+    border: 1px solid var(--seal);
+    border-radius: 0.35rem;
+    color: var(--seal);
+    background: oklch(var(--s) / 0.05);
   }
 
   .signature-copy {
-    width: 100%;
-    overflow: hidden;
-    text-align: center;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    align-items: center;
+    gap: 0.8rem;
+  }
+
+  .signature-copy h1,
+  .signature-copy p {
+    margin: 0;
+    writing-mode: vertical-rl;
   }
 
   .signature-copy h1 {
-    overflow: hidden;
     color: var(--rail-text);
-    font: 700 0.76rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
-    text-overflow: ellipsis;
+    font: 500 1.15rem/1.1 var(--font-wenkai);
+    letter-spacing: 0.2em;
     white-space: nowrap;
   }
 
   .signature-copy p {
-    margin-top: 0.25rem;
+    overflow: hidden;
     color: var(--rail-muted);
-    font: 500 0.5rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
-    letter-spacing: 0.08em;
+    font: 400 0.6rem/1 var(--font-mono);
+    letter-spacing: 0.17em;
   }
 
   .rail-actions {
@@ -245,47 +273,50 @@ const articleUrl = "/blog/dog-map/";
 
   .map-about-panel {
     position: absolute;
-    right: -1rem;
-    bottom: 3.25rem;
+    left: calc(100% + 1.15rem);
+    bottom: 0;
+    z-index: 60;
     width: min(20rem, calc(100vw - 7rem));
-    padding: 1rem;
+    padding: 1.35rem;
     border: 1px solid var(--rail-line);
-    border-radius: 0.85rem;
+    border-radius: 0.5rem;
     color: var(--rail-text);
-    background: #1d1d1d;
-    box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.3);
+    background: var(--paper);
+    box-shadow: 0 8px 28px rgba(19, 29, 21, 0.16);
   }
 
   .about-index {
-    color: var(--rail-accent);
-    font: 600 0.65rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--seal);
+    font: 400 0.68rem/1 var(--font-mono);
     letter-spacing: 0.15em;
   }
 
   .map-about-panel h2 {
     margin-top: 0.55rem;
-    font: 700 1.05rem/1.35 ui-sans-serif, system-ui, sans-serif;
+    font: 500 1.28rem/1.3 var(--font-wenkai);
   }
 
   .map-about-panel > p:not(.about-index) {
     margin-top: 0.55rem;
-    color: #c4beb5;
-    font: 400 0.78rem/1.65 ui-sans-serif, system-ui, sans-serif;
+    color: var(--rail-muted);
+    font: 400 0.92rem/1.75 var(--font-wenkai);
   }
 
   .about-links {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
+    gap: 0.25rem 1rem;
     margin-top: 0.85rem;
+    padding-top: 0.25rem;
+    border-top: 1px solid var(--rail-line);
   }
 
   .about-links a {
     min-height: 2.75rem;
     display: inline-flex;
     align-items: center;
-    color: #fff;
-    font: 600 0.72rem/1.2 ui-sans-serif, system-ui, sans-serif;
+    color: var(--rail-accent);
+    font-size: 0.88rem;
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
@@ -294,7 +325,7 @@ const articleUrl = "/blog/dog-map/";
     position: relative;
     min-width: 0;
     min-height: 0;
-    background: var(--map-bg);
+    background: var(--paper);
   }
 
   #dog-map-frame {
@@ -303,7 +334,7 @@ const articleUrl = "/blog/dog-map/";
     height: 100%;
     min-height: 34rem;
     border: 0;
-    background: var(--map-bg);
+    background: var(--paper);
   }
 
   .dog-map-loader {
@@ -314,11 +345,11 @@ const articleUrl = "/blog/dog-map/";
     align-items: center;
     gap: 0.7rem;
     padding: 0.65rem 0.8rem;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 0.7rem;
-    color: #fff;
-    background: rgba(18, 18, 18, 0.88);
-    backdrop-filter: blur(12px);
+    border: 1px solid var(--rail-line);
+    border-radius: 0.5rem;
+    color: var(--rail-text);
+    background: var(--paper);
+    pointer-events: none;
     transition: opacity 240ms ease, visibility 240ms ease;
   }
 
@@ -333,8 +364,8 @@ const articleUrl = "/blog/dog-map/";
     width: 2rem;
     height: 2rem;
     border-radius: 0.45rem;
-    color: #fff;
-    background: var(--rail-accent);
+    color: var(--paper);
+    background: var(--seal);
     animation: dog-map-pulse 1.4s ease-in-out infinite;
   }
 
@@ -344,12 +375,12 @@ const articleUrl = "/blog/dog-map/";
   }
 
   .loader-copy strong {
-    font: 700 0.78rem/1.2 ui-sans-serif, system-ui, sans-serif;
+    font: 500 1rem/1.3 var(--font-wenkai);
   }
 
   .loader-copy span {
-    color: #b8b2aa;
-    font: 400 0.68rem/1.2 ui-sans-serif, system-ui, sans-serif;
+    color: var(--rail-muted);
+    font-size: 0.85rem;
   }
 
   .dog-map-noscript {
@@ -357,7 +388,7 @@ const articleUrl = "/blog/dog-map/";
     inset: 50% auto auto 50%;
     transform: translate(-50%, -50%);
     width: min(90%, 24rem);
-    color: #fff;
+    color: var(--rail-text);
     text-align: center;
   }
 
@@ -365,16 +396,18 @@ const articleUrl = "/blog/dog-map/";
     50% { transform: scale(0.88); opacity: 0.72; }
   }
 
-  @media (max-width: 640px) {
+  @media (max-width: 900px) {
     .dog-map-page {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto minmax(0, 1fr);
+      min-height: 30rem;
     }
 
     .dog-map-rail {
-      display: flex;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-rows: auto;
       align-items: center;
-      justify-content: space-between;
+      justify-items: start;
       gap: 0.6rem;
       min-height: 4rem;
       padding: max(0.5rem, env(safe-area-inset-top)) max(0.65rem, env(safe-area-inset-right)) 0.5rem max(0.65rem, env(safe-area-inset-left));
@@ -384,14 +417,34 @@ const articleUrl = "/blog/dog-map/";
 
     .map-signature {
       flex-direction: row;
-      justify-content: center;
+      min-width: 0;
       gap: 0.5rem;
-      padding-top: 0;
+      padding: 0;
     }
 
     .signature-copy {
-      width: auto;
-      text-align: left;
+      min-width: 0;
+      align-items: flex-start;
+      gap: 0.18rem;
+    }
+
+    .signature-copy h1,
+    .signature-copy p {
+      writing-mode: horizontal-tb;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .signature-copy h1 {
+      font-size: 0.98rem;
+      letter-spacing: 0.06em;
+    }
+
+    .signature-copy p {
+      font-size: 0.5rem;
+      letter-spacing: 0.1em;
     }
 
     .rail-actions {
@@ -404,11 +457,15 @@ const articleUrl = "/blog/dog-map/";
       display: none;
     }
 
+    .map-about {
+      position: static;
+    }
+
     .map-about-panel {
-      top: 3.2rem;
-      right: 0;
-      bottom: auto;
+      inset: calc(100% + 0.5rem) 0.75rem auto auto;
       width: min(20rem, calc(100vw - 1.5rem));
+      max-height: calc(100svh - 6rem);
+      overflow-y: auto;
     }
 
     .dog-map-stage {
@@ -422,6 +479,29 @@ const articleUrl = "/blog/dog-map/";
     .dog-map-loader {
       top: 0.75rem;
       left: 0.75rem;
+    }
+  }
+
+  @media (max-width: 410px) {
+    .rail-project,
+    .signature-copy p {
+      display: none;
+    }
+
+    .dog-map-rail {
+      gap: 0.4rem;
+    }
+  }
+
+  @media (max-width: 365px) {
+    .signature-mark {
+      display: none;
+    }
+  }
+
+  @media (max-height: 660px) and (min-width: 901px) {
+    .signature-copy p {
+      display: none;
     }
   }
 

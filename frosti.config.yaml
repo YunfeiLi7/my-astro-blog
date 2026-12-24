@@ -5,7 +5,7 @@ site:
   description: 柳含知发挥想象力和创造力的赛博后花园 # 网站的描述,用于SEO等
   language: zh # 🌟 关键：告诉浏览器这是一个简体中文网站
   favicon: /favicon.ico # 网站的图标,用于浏览器标签栏和其他地方显示
-  theme: # 更多主题 https://daisyui.com/docs/themes/
+  theme: # 保留旧的主题标识，昼夜配色定义在 tailwind.config.mjs
     light: lemonade # 主题的浅色模式
     dark: forest # 主题的深色模式
     code: github-dark # 代码块的主题 https://expressive-code.com/guides/themes/
@@ -93,12 +93,12 @@ user:
         title: B站 
         svg: "ri:bilibili-line"
         target: _blank # 👈 新增：新标签页打开
-      - href: "/qq.jpg" 
+      - href: "/qq.webp"
         ariaLabel: QQ联系我
         title: 扫码加我 QQ
         svg: "ri:qq-line"
         target: _blank # 👈 新增：新标签页打开
-      - href: "/wechat.jpg" 
+      - href: "/wechat.webp"
         ariaLabel: 微信公众号
         title: 关注我的微信公众号
         svg: "ri:wechat-line"
@@ -115,12 +115,12 @@ user:
         title: B站 
         svg: "ri:bilibili-line"
         target: _blank # 👈 新增：新标签页打开
-      - href: "/qq.jpg" 
+      - href: "/qq.webp"
         ariaLabel: QQ联系我
         title: 扫码加我 QQ
         svg: "ri:qq-line"
         target: _blank # 👈 新增：新标签页打开
-      - href: "/wechat.jpg" 
+      - href: "/wechat.webp"
         ariaLabel: 微信公众号
         title: 关注我的微信公众号
         svg: "ri:wechat-line"

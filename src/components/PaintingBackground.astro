@@ -1,26 +1,28 @@
 ---
 import { Icon } from "astro-icon/components";
+import { paintings } from "./paintings";
 ---
 
 <section id="painting-controls" aria-label="别苑画廊">
-  <div class="view" aria-hidden="true"></div>
-  <div class="inscription">
-    <div class="signature">
-      <span lang="en">HANLIU BIYUAN</span>
-      <p>寒柳别苑</p>
-      <div>这里记录我正在做的事：写代码、做实验，也留下还没有想清楚的念头。</div>
+  <div class="gallery-heading">
+    <h2>别苑画廊</h2>
+    <span>共 {paintings.light.length + paintings.dark.length} 幅</span>
+    <div class="pools">
+      <span class="day"><Icon name="lucide:sun" />昼 {paintings.light.length}</span>
+      <span class="night"><Icon name="lucide:moon" />夜 {paintings.dark.length}</span>
     </div>
-    <div class="artwork" hidden>
-      <span data-label></span>
-      <div class="actions">
-        <button type="button" data-prev aria-label="上一幅" title="上一幅"><Icon name="lucide:arrow-left" /></button>
-        <button type="button" data-play aria-label="暂停轮播" title="暂停轮播">
-          <Icon name="lucide:pause" class="pause" />
-          <Icon name="lucide:play" class="play" />
-        </button>
-        <button type="button" data-next aria-label="下一幅" title="下一幅"><Icon name="lucide:arrow-right" /></button>
-        <button type="button" data-open aria-label="查看全画" title="查看全画" aria-haspopup="dialog"><Icon name="lucide:maximize" /></button>
-      </div>
+  </div>
+  <div class="view" aria-hidden="true"></div>
+  <div class="artwork" hidden>
+    <span data-label></span>
+    <div class="actions">
+      <button type="button" data-prev aria-label="上一幅" title="上一幅"><Icon name="lucide:arrow-left" /></button>
+      <button type="button" data-play aria-label="暂停轮播" title="暂停轮播">
+        <Icon name="lucide:pause" class="pause" />
+        <Icon name="lucide:play" class="play" />
+      </button>
+      <button type="button" data-next aria-label="下一幅" title="下一幅"><Icon name="lucide:arrow-right" /></button>
+      <button type="button" data-open aria-label="查看全画" title="查看全画" aria-haspopup="dialog"><Icon name="lucide:maximize" /></button>
     </div>
   </div>
   <dialog aria-label="欣赏完整画作">
@@ -30,65 +32,51 @@ import { Icon } from "astro-icon/components";
 </section>
 
 <style>
-  #painting-controls {
-    /* The card positions the painting behind both the title and the credits. */
-    text-shadow: 0 1px 6px #07120ea6;
+  #painting-controls { margin-bottom: 1rem; }
+  .gallery-heading, .pools, .pools span, .actions, button, .artwork:not([hidden]) {
+    display: flex;
+    align-items: center;
   }
-  .view, .view::after, .view :global(img) {
+  .gallery-heading { gap: 1rem; margin-bottom: 1.25rem; }
+  h2 { font-size: clamp(1.45rem, 2.15vw, 1.9rem); letter-spacing: .065em; }
+  .gallery-heading > span, .pools { color: var(--muted); font-size: .92rem; }
+  .pools { margin-left: auto; gap: 1.2rem; }
+  .pools span { gap: .45rem; }
+  :global([data-theme-type="light"]) .day,
+  :global([data-theme-type="dark"]) .night { color: oklch(var(--s)); }
+  .view {
+    position: relative;
+    height: clamp(14rem, 30vw, 23rem);
+    overflow: hidden;
+    background: oklch(var(--b2));
+    border-radius: .28rem;
+  }
+  .view :global(img) {
     position: absolute;
     inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: none;
   }
-  .view { z-index: -1; }
-  .view :global(img) { width: 100%; height: 100%; object-fit: cover; background: none; }
-  .view::after {
-    content: "";
-    background: linear-gradient(0deg, #06140ff0, #071512a3 28%, transparent 74%),
-      linear-gradient(90deg, #07151280, transparent 65%);
-  }
-  .inscription {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 1.25rem;
-    min-height: clamp(12.5rem, 16vw, 15.5rem);
-    padding: 2.25rem 1.75rem 1.15rem;
-  }
-  .signature { font-size: .94rem; line-height: 1.75; letter-spacing: .04em; text-wrap: balance; }
-  .signature > span {
-    font: 600 .68rem var(--font-mono, "JetBrains Mono", sans-serif);
-    letter-spacing: .22em;
-    -webkit-text-stroke: 0;
-  }
-  .signature p {
-    margin: .45rem 0 .65rem;
-    font-size: clamp(1.85rem, 2.8vw, 2.5rem);
-    font-family: var(--font-wenkai, "LXGW WenKai", serif);
-    font-weight: 700;
-    line-height: 1.2;
-    letter-spacing: .08em;
-    -webkit-text-stroke: var(--stroke-04, 0.52px currentColor);
-    paint-order: stroke fill;
-  }
-  .actions, button { display: flex; align-items: center; }
   .artwork:not([hidden]) {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: .3rem;
-    flex-shrink: 0;
-    font-size: .875rem;
+    justify-content: space-between;
+    gap: .6rem;
+    font-size: 1rem;
     letter-spacing: .03em;
+    padding-top: .85rem;
   }
-  .actions { margin: 0 -.5rem -.45rem; }
+  .actions { flex-shrink: 0; gap: .25rem; }
   [data-label] { text-wrap: balance; }
   button {
-    width: 38px;
-    height: 38px;
+    width: 42px;
+    height: 42px;
     justify-content: center;
+    border: 1px solid var(--rule);
     border-radius: 50%;
     font-size: 1.1rem;
   }
-  button:hover, button:focus-visible { background: #0006; }
+  button:hover, button:focus-visible { background: oklch(var(--bc) / .09); }
   button:focus-visible { outline: 2px solid currentColor; }
   [data-paused] .pause, [data-play]:not([data-paused]) .play { display: none; }
   dialog {
@@ -97,7 +85,7 @@ import { Icon } from "astro-icon/components";
     height: 100%;
     max-width: none;
     max-height: none;
-    color: inherit;
+    color: #fff9ec;
     background: #101615;
     padding: 3.5rem 1rem;
   }
@@ -106,15 +94,14 @@ import { Icon } from "astro-icon/components";
   [data-close] { position: absolute; top: .5rem; right: 1rem; }
   figure { text-align: center; }
   figure :global(img) { max-height: calc(100dvh - 11rem); margin: 0 auto 1rem; }
-  @media (max-width: 56rem) {
-    .inscription { flex-direction: column; align-items: flex-start; justify-content: flex-end; padding-bottom: 1rem; }
-    .artwork:not([hidden]) { align-items: flex-start; }
+  @media (max-width: 43rem) {
+    .artwork:not([hidden]) { flex-direction: column; align-items: flex-start; }
+    .gallery-heading { gap: .65rem; }
+    .pools { gap: .6rem; }
+    .pools span { gap: .25rem; }
   }
-  @media (max-width: 48rem) {
-    .inscription { gap: 1rem; min-height: 14rem; padding: 2rem 1.25rem 1rem; }
-    .signature { font-size: .88rem; max-width: 28rem; }
-    .artwork { font-size: .82rem; }
-    .view::after { background: linear-gradient(0deg, #06140ff5, #071512a8 52%, transparent); }
+  @media (max-width: 23rem) {
+    .gallery-heading > span { display: none; }
   }
 </style>
 

@@ -39,7 +39,10 @@ export default defineConfig({
     mangle: true,
   }), sitemap(), tailwind({
     configFile: "./tailwind.config.mjs",
-  }), playformCompress(), react()],
+  }), playformCompress({
+    // Gallery and cover WebPs are already encoded at their intended quality.
+    Exclude: [(file) => file.endsWith(".webp")],
+  }), react()],
   markdown: {
     remarkPlugins: [remarkMath, remarkReadingTime],
     rehypePlugins: [

@@ -12,7 +12,7 @@ const { pubDate, badge, word, time } = Astro.props as PostData;
       pubDate && (
         <span class="flex items-center gap-1">
           <Icon name="lucide:calendar" class="h-4 w-4 flex-shrink-0" />
-          <span class="truncate">{pubDate}</span>
+          <span class="font-mono text-xs">{pubDate}</span>
         </span>
       )
     }
@@ -20,13 +20,13 @@ const { pubDate, badge, word, time } = Astro.props as PostData;
       badge && (
         <span class="flex flex-wrap items-center gap-1">
           <Icon name="lucide:bookmark" class="h-4 w-4 flex-shrink-0" />
-          <span class="truncate">{badge}</span>
+          <span class="font-mono text-xs">{badge}</span>
         </span>
       )
     }
   </div>
   <div class="flex flex-wrap items-center gap-1">
     <Icon name="lucide:book-open" class="h-4 w-4 flex-shrink-0" />
-    <span class="truncate">{word} {t("label.wordCount")} · {time} {t("label.readTime")}</span>
+    <span class="font-mono text-xs">{word} {t("label.wordCount")} · {time} {t("label.readTime")}</span>
   </div>
 </div>

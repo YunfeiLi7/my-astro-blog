@@ -29,13 +29,13 @@ const { headings = [], showTOC = true } = Astro.props as TOCBarProps;
       {
         showTOC && headings.length > 0 ? (
           <ul class="menu menu-sm">
-            {headings.map((heading) => (
+            {headings.map((heading, index) => (
               <li class="my-1">
                 <a
                   href={`#${heading.slug}`}
                   class="mobile-toc-link flex items-center rounded-lg transition-color hover:bg-base-200"
                   style={`margin-left: ${(heading.depth - 1) * 12}px`}
-                  data-mobile-heading-id={heading.slug}
+                  data-mobile-heading-id={`heading-${index}`}
                 >
                   <span class="text-sm truncate">{heading.text}</span>
                 </a>
@@ -62,7 +62,9 @@ const { headings = [], showTOC = true } = Astro.props as TOCBarProps;
 
     // Cache DOM elements and reduce queries
     const tocLinks = document.querySelectorAll(".mobile-toc-link");
-    const headings = document.querySelectorAll("h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]");
+    const headings = document.querySelectorAll("#content :is(h1,h2,h3,h4,h5,h6)[id]");
+
+    tocLinks.forEach(link => link.addEventListener("click", () => link.closest("dialog")?.close()));
 
     // Use a throttled scroll handler for better performance
     let scrollTimeout: ReturnType<typeof setTimeout> | null = null;

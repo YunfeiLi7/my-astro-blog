@@ -10,3 +10,11 @@
      the same characters again from the supplementary network slices. */
   font-display: block;
 }
+
+/* Ma Shan Zheng, title glyphs only. License in public/fonts/OFL-MaShanZheng.txt. */
+@font-face {
+  font-family: "Hanliu Title";
+  src: url("./hanliu-title.woff2?inline") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
