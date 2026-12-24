@@ -44,7 +44,7 @@ const isAutoBlogPost =
   !pathname.includes("/search") &&
   !/^\/blog\/?(?:\d+\/?)?$/.test(pathname); // 排除 /blog/ 或 /blog/2/ 这种列表分页
 
-const isHome = pathname === "/";
+const isHome = pathname.replace(/\/$/, "") === "/home";
 const displayProgress = showProgress || isAutoBlogPost;
 const resolvedBgImageDark = bgImageDark ?? bgImage;
 const useGallery = !immersive && Astro.props.bgImage === undefined
@@ -120,6 +120,7 @@ const useGallery = !immersive && Astro.props.bgImage === undefined
       </div>
     )}
 
+    <slot name="overture" />
     {!hideNavigation && <Navbar />}
 
     {/* 这里动态绑定了动画类型 animate-cinematic 或是 animate-fade-up */}

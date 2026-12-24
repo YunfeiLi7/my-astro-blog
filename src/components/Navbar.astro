@@ -36,7 +36,7 @@ const current = (href: string) => path === href ? "page" : undefined;
         <a href={item.href} target={item.target}
           class:list={{ active: current(item.href) || (item.id === "blog" && path.startsWith("/blog/")) }}
           aria-current={current(item.href)}>
-          {item.id === "world" ? "庭院导航" : item.text}
+          {item.text}
         </a>
       ))}
     </nav>

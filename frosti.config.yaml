@@ -13,9 +13,9 @@ site:
   blog: # 博客相关配置
     pageSize: 8 # 每页显示的文章数量
   menu: # 菜单配置
-    - id: home 
-      text: 首页 # 汉化
-      href: / 
+    - id: home
+      text: 近况
+      href: /home
       svg: "material-symbols:home-outline-rounded"
       target: _self
     - id: blog
@@ -61,8 +61,8 @@ site:
           svg: "material-symbols:update-rounded"
           target: _self
     - id: world
-      text: 导航
-      href: /world
+      text: 庭院导航
+      href: /
       svg: "material-symbols:map-outline-rounded"
       target: _self
     - id: friend

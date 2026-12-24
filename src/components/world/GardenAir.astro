@@ -1,5 +1,9 @@
 <garden-air aria-hidden="true"><canvas></canvas></garden-air>
 <script>
+  import { children } from "./children";
+  import { paintGround } from "./waterfowl";
+  import { crosswind, willow } from "./willow";
+
   type Layer = (ctx: CanvasRenderingContext2D, t: number) => void;
 
   class GardenAir extends HTMLElement {
@@ -14,30 +18,15 @@
       const controls = new AbortController();
       const { signal } = controls;
 
-      // Keep the original 1536 × 1024 drawing coordinates, but only allocate the
-      // part of the canvas that can change in the current weather.
-      let region = { x: 0, y: 0, w: 1536, h: 1024 };
+      let ground: ReturnType<typeof paintGround> = null;
+
       const fit = () => {
-        const { season, light, weather } = world.dataset;
-        const full = season === "spring" || season === "autumn" || weather === "rain" || weather === "snow";
-        region = full ? { x: 0, y: 0, w: 1536, h: 1024 }
-          : season === "winter" ? { x: 540, y: 530, w: 340, h: 180 }
-          : light === "night" ? { x: 350, y: 300, w: 950, h: 540 }
-          : { x: 520, y: 300, w: 610, h: 540 };
-        const { x, y, w, h } = region;
-        const scale = Math.min(full ? 1024 : 1320, this.clientWidth * devicePixelRatio) / 1536;
-        const width = Math.max(1, Math.round(w * scale));
-        const height = Math.max(1, Math.round(h * scale));
-        canvas.style.left = x / 1536 * 100 + "%";
-        canvas.style.top = y / 1024 * 100 + "%";
-        canvas.style.width = w / 1536 * 100 + "%";
-        canvas.style.height = h / 1024 * 100 + "%";
-        if (canvas.width !== width) canvas.width = width;
-        if (canvas.height !== height) canvas.height = height;
-        ctx.setTransform(width / w, 0, 0, height / h, -x * width / w, -y * height / h);
+        const scale = Math.min(1.5, this.clientWidth * devicePixelRatio / 1223);
+        canvas.width = Math.max(1, Math.round(1223 * scale));
+        canvas.height = Math.max(1, Math.round(800 * scale));
+        ctx.setTransform(canvas.width / 1223, 0, 0, canvas.height / 800, 0, 0);
+        render();
       };
-      const resize = new ResizeObserver(fit);
-      resize.observe(this);
       const ripples: { x: number; y: number; start: number }[] = [];
       const pond = new Path2D("M560 560 Q710 540 825 518 Q908 590 1055 671 L1110 743 Q952 838 787 790 L618 725 Z");
       // Keep shimmer and touch ripples off the ice and the two beds of summer lotus.
@@ -46,14 +35,17 @@
       const water = () => world.dataset.season === "winter" ? thaw
         : world.dataset.season === "summer" ? lotus : pond;
       world.addEventListener("pointerdown", event => {
-        if (!running || (event.target as Element).closest("button, a:not(.pond), input")) return;
+        if (!running || (event.target as Element).closest("button:not(.pond), a, input")) return;
         const box = this.getBoundingClientRect();
         const x = (event.clientX - box.left) * 1536 / box.width;
         const y = (event.clientY - box.top) * 1024 / box.height;
-        const pixel = ctx.getTransform().transformPoint({ x, y });
-        if (ctx.isPointInPath(water(), pixel.x, pixel.y)) {
+        ctx.save();
+        ctx.resetTransform();
+        const onWater = ctx.isPointInPath(water(), x, y);
+        ctx.restore();
+        if (onWater) {
           if (ripples.length > 6) ripples.shift();
-          ripples.push({ x, y, start: performance.now() / 1000 });
+          ripples.push({ x, y, start: time });
         }
       }, { signal });
 
@@ -72,6 +64,15 @@
           c.quadraticCurveTo(x + 8, y + Math.cos(phase) * 3, x + 18, y);
           c.stroke();
         }
+        if (world.dataset.weather === "rain") {
+          for (let i = 0; i < 22; i++) {
+            const age = (t * 1.75 + i * .61) % 1;
+            c.globalAlpha = .56 * (1 - age);
+            c.beginPath();
+            c.ellipse(552 + i * 37 % 443, 542 + i * 87 % 217, age * 14, age * 4, 0, 0, Math.PI * 2);
+            c.stroke();
+          }
+        }
         for (const ring of ripples) {
           for (const delay of [0, .3, .65]) {
             const age = t - ring.start - delay;
@@ -87,18 +88,10 @@
       });
 
       // Orient each fish along its own curved path. The tail trails the body.
-      const fishArea = new Path2D();
-      fishArea.rect(0, 0, 1536, 1024);
-      fishArea.moveTo(743, 603);
-      fishArea.ellipse(716, 603, 27, 17, 0, 0, Math.PI * 2);
-      fishArea.moveTo(806, 624);
-      fishArea.ellipse(779, 624, 27, 17, 0, 0, Math.PI * 2);
-      const fishing = world.querySelector(".pond");
       layers.push((c, t) => {
-        if (world.dataset.season === "winter" || fishing?.hasAttribute("data-preview")) return;
+        if (world.dataset.season === "winter") return;
         c.save();
         c.clip(water());
-        c.clip(fishArea, "evenodd");
         for (let i = 0; i < 3; i++) {
           const a = t * (.22 + i * .025) + i * 2.09;
           const x = 780 + 158 * Math.cos(a) + i * 9;
@@ -128,35 +121,12 @@
         c.restore();
       });
 
-      // Only the fine willow tips move. Their roots stay fixed to the canopy.
       layers.push((c, t) => {
-        if (world.dataset.season === "winter") return;
-        const night = world.dataset.light === "night";
         c.save();
-        c.globalAlpha = night ? .26 : .39;
-        const autumn = world.dataset.season === "autumn";
-        c.strokeStyle = autumn ? (night ? "#88703b" : "#ab873c") : (night ? "#657963" : "#979848");
-        c.fillStyle = autumn ? (night ? "#b39746" : "#d4b451") : (night ? "#8c9d82" : "#acb94e");
-        const branches = new Path2D();
-        const leaves = new Path2D();
-        for (let i = 0; i < 8; i++) {
-          const x = 610 + 21 * i;
-          const y = 350 + Math.sin(i * 1.5) * 24;
-          const length = 96 + Math.sin(i * 3.5) * 27;
-          const wind = 12 * Math.sin(t * 1.3 + i * .3) + Math.cos(t * 2.4) * 4;
-          branches.moveTo(x, y);
-          for (let k = 1; k <= 12; k++) {
-            const f = k / 12;
-            const nx = x + 19 * f + wind * f * f;
-            const ny = y + length * f - wind * f * .18;
-            branches.lineTo(nx, ny);
-            const angle = (k % 2 ? .35 : -.55) - wind / 80;
-            leaves.moveTo(nx + 1.1 * Math.cos(angle), ny + 5 + 1.1 * Math.sin(angle));
-            leaves.ellipse(nx, ny + 5, 1.1, 6, angle, 0, Math.PI * 2);
-          }
-        }
-        c.stroke(branches);
-        c.fill(leaves);
+        c.scale(1536 / 1223, 1024 / 800);
+        ground?.swim(c, t);
+        children(c, t, world.dataset);
+        willow(c, t, world.dataset);
         c.restore();
       });
 
@@ -174,10 +144,12 @@
         c.lineWidth = 1.3;
         // Group precipitation by opacity so a shower only needs a handful of draws.
         const bands = rain || snow ? Array.from({ length: 6 }, () => new Path2D()) : [];
-        const count = rain ? 145 : snow ? 85 : 15;
+        const force = Math.min(1, Number(world.dataset.precipitation || 0) * 2);
+        const count = rain ? 110 + 140 * force : snow ? 68 + 80 * force : 15;
+        const drift = crosswind(world.dataset) * (rain ? 32 : 9);
         for (let i = 0; i < count; i++) {
           const speed = 1 + (i * 31 % 20) / 22;
-          const x = ((i * 397 + t * (rain ? -76 : 14) * speed) % 1536 + 1536) % 1536;
+          const x = ((i * 397 + t * (drift + (rain ? 0 : 9)) * speed) % 1536 + 1536) % 1536;
           const y = (i * 173 + t * (rain ? 520 : snow ? 40 : 27) * speed) % 1024;
           const alpha = Math.max(0, Math.min(.72, x / 120, (1536 - x) / 120, y / 120, (1024 - y) / 120));
           if (rain || snow) {
@@ -186,7 +158,7 @@
             const path = bands[band];
             if (rain) {
               path.moveTo(x, y);
-              path.lineTo(x - 2, y + 14);
+              path.lineTo(x + drift * 14 / 520, y + 14);
             } else {
               const cx = x + 18 * Math.sin(i + t * speed);
               const r = speed * 1.5;
@@ -216,32 +188,52 @@
 
       let frame = 0;
       let last = 0;
+      let time = 0;
       let running = false;
+      let map: HTMLImageElement | undefined;
+      const render = () => {
+        if (!map) return;
+        ctx.clearRect(0, 0, 1223, 800);
+        ground?.restore(ctx);
+        // Ripples, fish and precipitation use the original sketch's grid.
+        ctx.save();
+        ctx.scale(1223 / 1536, 800 / 1024);
+        for (const draw of layers) draw(ctx, time);
+        ctx.restore();
+      };
       const paint = (now: number) => {
         frame = requestAnimationFrame(paint);
-        if (now - last < 40) return;
+        if (now - last < 32) return;
+        time += Math.min(.08, (now - last) / 1000);
         last = now;
-        ctx.clearRect(region.x, region.y, region.w, region.h);
-        for (const draw of layers) draw(ctx, now / 1000);
+        render();
       };
       const sync = () => {
-        const active = !document.hidden && !media.matches && world.dataset.motion !== "off";
-        if (active === running) return;
-        running = active;
-        if (running) frame = requestAnimationFrame(paint);
-        else {
-          cancelAnimationFrame(frame);
-          ctx.clearRect(region.x, region.y, region.w, region.h);
+        const active = !!map && !document.hidden && !media.matches;
+        if (active !== running) {
+          running = active;
+          if (active) {
+            last = performance.now();
+            frame = requestAnimationFrame(paint);
+          } else cancelAnimationFrame(frame);
         }
+        render();
       };
-      const observer = new MutationObserver(() => {
-        fit();
+      const onMap = (image: HTMLImageElement) => {
+        map = image;
+        ground = paintGround(image, world.dataset.season!, world.dataset.light === "night");
         sync();
-      });
-      observer.observe(world, { attributeFilter: ["data-motion", "data-weather", "data-season", "data-light"] });
+      };
+      const resize = new ResizeObserver(fit);
+      resize.observe(this);
+      const observer = new MutationObserver(() => { if (!running) render(); });
+      observer.observe(world, { attributeFilter: ["data-weather", "data-growth", "data-wind"] });
       document.addEventListener("visibilitychange", sync, { signal });
       media.addEventListener("change", sync, { signal });
-      sync();
+      world.addEventListener("garden:map", e => onMap((e as CustomEvent<HTMLImageElement>).detail), { signal });
+      fit();
+      const previous = world.querySelector<HTMLElement & { image?: HTMLImageElement }>("garden-clock")?.image;
+      if (previous) onMap(previous);
       this.stop = () => {
         cancelAnimationFrame(frame);
         controls.abort();
@@ -255,5 +247,5 @@
 </script>
 <style>
   garden-air { position: absolute; inset: 0 0 auto; height: var(--map-height); pointer-events: none; }
-  canvas { position: absolute; display: block; }
+  canvas { display: block; width: 100%; height: 100%; }
 </style>

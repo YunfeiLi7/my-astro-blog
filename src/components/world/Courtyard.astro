@@ -1,0 +1,297 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import ReadingTrail from "@components/world/ReadingTrail.astro";
+import GardenAir from "@components/world/GardenAir.astro";
+import GardenClock from "@components/world/GardenClock.astro";
+import GardenPond from "@components/GardenPond.astro";
+import { getAllPosts, sortPostsByDate } from "@/utils/blogUtils";
+
+const posts = sortPostsByDate((await getAllPosts()).filter(({ data }) => !data.draft));
+const latestWork = posts.find(({ data }) =>
+  data.workSection === "experiment" || (data.workSection === "case-study" && data.project)
+);
+
+// Coordinates are percentages of the uncropped 1223 × 800 illustration, including the paper margin.
+const rooms = [
+  { label: "近况", href: "/home/", x: 18.5, y: 68, w: 11, h: 20, mark: 10, numeral: "一" },
+  { label: "博客", href: "/blog/", x: 47, y: 15, w: 24, h: 25, mark: 14, numeral: "二" },
+  { label: "造物录", href: "/chores/making/", x: 11, y: 36, w: 18, h: 17, mark: 24, numeral: "三" },
+  { label: "语义花园", href: "/chores/garden/", x: 13, y: 9, w: 20, h: 27, mark: 47, numeral: "四" },
+  { label: "会客间", href: "/backyard/", x: 69.5, y: 50, w: 17.5, h: 22, mark: 19, numeral: "五" },
+  { label: "友链", href: "/friend/", x: 10.5, y: 77, w: 8, h: 12, mark: 11, numeral: "六" },
+  { label: "居士自序", href: "/about/", x: 78, y: 24, w: 14, h: 16, mark: 12, numeral: "七" },
+  { label: "别苑杂务", href: "/chores/", x: 13.5, y: 53, w: 9, h: 12, mark: 21, numeral: "八" },
+];
+---
+
+<BaseLayout
+  title="庭院"
+  description="一座可以走进去的寒柳别苑。"
+  seoDescription="柳含知的个人网站。沿着曲径、石拱桥与临水书房，探索技术笔记、造物录与诗歌随笔。"
+  bgImage=""
+  bgImageLight=""
+  isIndexed={Astro.url.pathname === '/'}
+  immersive={true}
+  hideNavigation={true}
+  animateType="none"
+>
+  <main slot="fullscreen" class="world">
+    <div class="garden">
+      <header>
+        <h1>寒柳别苑<small aria-hidden="true">含知</small></h1>
+        <div class="controls">
+          <ReadingTrail posts={posts} work={latestWork} />
+          <GardenClock />
+          <a href="/home/">苑中近况</a>
+        </div>
+      </header>
+      <div class="scene">
+        <div class="landscape">
+          <div class="paper" role="img" aria-label="临水书房与会客亭隔桥相望，垂柳立在池塘西岸。"></div>
+          <GardenAir />
+        </div>
+        <nav aria-label="别苑地点">
+          {rooms.map(({ label, href, x, y, w, h, mark, numeral }) => (
+            <a
+              class="room"
+              data-astro-prefetch="false"
+              style={`--x:${x}%;--map-y:${y};--w:${w}%;--map-h:${h};--mark:${mark}%`}
+              href={href}
+            >
+              <span><i aria-hidden="true">{numeral}</i>{label}</span>
+              {href === "/backyard/" && (
+                <i class="lantern" data-last={process.env.GUESTBOOK_LATEST} hidden title="有新留言">
+                  <b class="sr-only">有新留言</b>
+                </i>
+              )}
+            </a>
+          ))}
+        </nav>
+        <GardenPond posts={posts} />
+      </div>
+      <nav class="directory" aria-label="游园索引">
+        {rooms.map(({ href, label, numeral }) => (
+          <a href={href} data-astro-prefetch="false"><i aria-hidden="true">{numeral}</i>{label}</a>
+        ))}
+      </nav>
+    </div>
+  </main>
+</BaseLayout>
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    const lamp = document.querySelector<HTMLElement>(".lantern[data-last]");
+    if (!lamp) return;
+    const latest = Date.parse(lamp.dataset.last!);
+    let lastSeen = Date.now() - 7 * 86400000;
+    try { lastSeen = Number(localStorage.getItem("garden.parlor")) || lastSeen; } catch {}
+    lamp.hidden = !(latest > lastSeen);
+  });
+</script>
+
+<style>
+  .world {
+    --map-ratio: calc(1223 / 800);
+    --paper: #fbf5e5;
+    --ink: #27221d;
+    --seal: #9f2919;
+    --line: #86532685;
+    min-height: 100svh;
+    display: grid;
+    grid-template-columns: 100%;
+    place-items: center;
+    color: var(--ink);
+    background: var(--paper);
+    font-family: var(--font-wenkai);
+  }
+  :global(html[data-theme-type="dark"]) .world:not([data-light]),
+  .world[data-light="night"] {
+    --paper: #111a25;
+    --ink: #ffebc8;
+    --seal: #ffb365;
+    --line: #dcad6899;
+  }
+  .world[data-season="winter"][data-light="day"] { --paper: #f7f7f2; }
+  .garden {
+    position: relative;
+    width: min(100%, calc(100svh * var(--map-ratio)));
+    container-type: inline-size;
+  }
+  .scene {
+    --map-height: calc(100cqw / var(--map-ratio));
+    position: relative;
+    aspect-ratio: 1223 / 800;
+  }
+  .landscape, .paper { position: absolute; inset: 0; pointer-events: none; }
+  .paper {
+    background-image: var(--map, none);
+    background-position: center;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    mask-image: linear-gradient(90deg, transparent, black 4%, black 96%, transparent),
+                linear-gradient(transparent, black 4%, black 95%, transparent);
+    mask-composite: intersect;
+  }
+  @media (scripting: none) {
+    .paper { background-image: url("/world/seasons/spring-day.webp"); }
+    :global(html[data-theme-type="dark"]) .paper { background-image: url("/world/seasons/spring-night.webp"); }
+  }
+  header {
+    position: absolute;
+    z-index: 4;
+    inset: 2% 2.5% auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+  }
+  h1 {
+    display: flex;
+    align-items: center;
+    font: 400 clamp(28px, 4.05cqw, 84px)/1.2 var(--font-brush);
+  }
+  h1 small {
+    writing-mode: vertical-rl;
+    font: 400 .23em/1.2 var(--font-brush);
+    margin-left: .45em;
+    padding: .3em .12em;
+    background: #a03824;
+    color: #fff2d8;
+    border: 1px solid #a03824;
+    box-shadow: inset 0 0 0 1px #ffdec5;
+    border-radius: 2px;
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    pointer-events: auto;
+  }
+  .controls a {
+    display: grid;
+    place-items: center;
+    background: var(--paper);
+    color: var(--ink);
+    height: 42px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    box-shadow: none;
+  }
+  .controls a { padding-inline: 1em; font-size: .875rem; text-decoration: none; }
+  .room {
+    position: absolute;
+    left: var(--x);
+    top: calc(var(--map-y) * var(--map-height) / 100);
+    width: var(--w);
+    height: calc(var(--map-h) * var(--map-height) / 100);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    text-decoration: none;
+    color: inherit;
+    border-radius: .65rem;
+  }
+  .room span {
+    position: absolute;
+    top: var(--mark);
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    gap: .45em;
+    white-space: nowrap;
+    pointer-events: none;
+    padding: .24em .63em .26em;
+    font: 400 clamp(14px, 1.48cqw, 24px)/1.2 var(--font-heading);
+    letter-spacing: .075em;
+    color: var(--ink);
+    background: color-mix(in srgb, var(--paper) 94%, transparent);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    box-shadow: 0 2px 6px #1f170e35;
+    transition: transform .2s ease, color .2s, background-color .2s;
+  }
+  .room i:not(.lantern) {
+    width: .39em;
+    height: .39em;
+    color: transparent;
+    background: var(--seal);
+    transform: rotate(45deg);
+  }
+  .room:focus-visible, .controls a:focus-visible {
+    outline: 2px solid var(--seal);
+    box-shadow: 0 0 0 4px var(--paper);
+  }
+  .room:is(:hover,:focus-visible) span, .controls a:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .room:is(:hover,:focus-visible) span { transform: translateY(-62%); }
+  .directory { display: none; }
+  .lantern {
+    position: absolute;
+    top: 43%;
+    right: 9%;
+    width: .95rem;
+    height: 1.1rem;
+    border-block: 2px solid #704318;
+    border-radius: 45%;
+    background: radial-gradient(#ffeb8f, #e13916 62%);
+    box-shadow: 0 0 12px #ffae26;
+  }
+  .lantern::after { content: ""; position: absolute; top: 100%; left: 45%; height: .48rem; border-left: 2px solid #bf3315; }
+  @media (orientation: portrait), (max-width: 700px) {
+    .garden { width: 100%; padding: 1.2rem 0; }
+    header { position: relative; inset: auto; margin: 0 5% 1rem; }
+    h1 { font-size: clamp(30px, 7.6cqw, 48px); }
+    h1 small { font-size: .29em; }
+    .controls a { display: none; }
+    .controls { gap: .4rem; }
+    .room span, .room:is(:hover,:focus-visible) span {
+      font-size: 0;
+      transform: translateY(-30%);
+      padding: 0;
+      border: none;
+    }
+    .directory {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0 7%;
+      width: min(86%,32rem);
+      margin: clamp(1rem, 4svh, 3rem) auto 0;
+    }
+    .directory a {
+      display: flex;
+      align-items: center;
+      gap: .65em;
+      color: var(--ink);
+      text-decoration: none;
+      font-size: clamp(16px,4.3cqw,21px);
+      letter-spacing: .08em;
+      height: clamp(44px, 7svh, 65px);
+      border-bottom: 1px solid color-mix(in srgb, var(--line) 48%, transparent);
+    }
+    .directory a::after { content: "›"; margin-inline-start: auto; color: var(--seal); }
+    .room i:not(.lantern), .directory i {
+      display: grid;
+      place-items: center;
+      color: #fff5dd;
+      font: 400 clamp(12px,2.7cqw,15px)/1 var(--font-heading);
+      letter-spacing: 0;
+      width: 1.55em;
+      height: 1.55em;
+      background: #993c29;
+      border-radius: 4px;
+      box-shadow: inset 0 0 0 1px #993c29, inset 0 0 0 2px #ffe4b3b0;
+      transform: rotate(-5deg);
+    }
+    .directory i { font-size: .82em; }
+    .room:is(:hover,:focus-visible) i { transform: scale(1.15); }
+  }
+  @media (max-width: 365px) {
+    h1 small { display: none; }
+    header { margin-inline: 3%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .room span { transition: none; }
+  }
+</style>

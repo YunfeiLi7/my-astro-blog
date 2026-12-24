@@ -16,18 +16,24 @@
 
 ## 寒柳别苑 · 改版预览
 
-首页沿用 [庭院地图](src/pages/world/index.astro) 的昼夜手绘图。点「游览庭院」可以走进画中的八处房间，点「翻阅博客」可以直接读文章。按 `/` 打开搜索。
+[观看 16 秒交互演示（WebM，5.8 MB）](docs/preview/courtyard.webm?raw=true) · 录屏使用模拟春雨，实际访问时自动获取徐州天气。
 
-![寒柳别苑日间首页](docs/preview/light.jpg)
+打开首页就是[寒柳别苑](src/components/world/Courtyard.astro)。庭院随江苏徐州的日照、时令与天气变化。雨天孩子撑伞沿石径跑过，鸭子在桥边游水，柳梢随风摆动。下图以春雨为例，详见[四季与天气说明](docs/world-seasons.md)。
 
-[夜间首页](docs/preview/dark.jpg) · [文章阅读与目录](docs/preview/reading.jpg) · [别苑画廊](docs/preview/gallery.jpg)
+![寒柳别苑春雨预览](docs/preview/courtyard.jpg)
+
+点湖面打开[临水选文](docs/preview/pond.jpg)，按分类和篇名找文章。点工坊进入造物录，移动鼠标可拨开柳枝上的粒子，向下滚动即可浏览项目和实验。
+
+![造物录的粒子垂柳](docs/preview/making.jpg)
+
+[手机上的庭院](docs/preview/courtyard-mobile.jpg) · [苑中近况](docs/preview/light.jpg) · [夜间阅读主题](docs/preview/dark.jpg) · [文章阅读与目录](docs/preview/reading.jpg) · [别苑画廊](docs/preview/gallery.jpg)
 
 <details>
-<summary>手机端昼夜对照</summary>
+<summary>手机上的苑中近况</summary>
 
 <p align="center">
-  <img src="docs/preview/mobile-light.jpg" alt="手机端日间首页" width="42%">
-  <img src="docs/preview/mobile-dark.jpg" alt="手机端夜间首页" width="42%">
+  <img src="docs/preview/mobile-light.jpg" alt="手机端日间近况" width="42%">
+  <img src="docs/preview/mobile-dark.jpg" alt="手机端夜间近况" width="42%">
 </p>
 
 </details>

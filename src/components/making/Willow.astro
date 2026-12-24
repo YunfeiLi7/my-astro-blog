@@ -1,0 +1,229 @@
+---
+import { Icon } from "astro-icon/components";
+import ThemeToggle from "../widgets/ThemeToggle.astro";
+---
+
+<willow-scroll data-pagefind-ignore>
+  <div class="margin">
+    <a href="/"><Icon name="lucide:arrow-left" />返回庭院</a>
+    <ThemeToggle />
+  </div>
+  <div class="painting">
+    <div class="title">造物录<span aria-hidden="true">含知</span></div>
+    <canvas aria-hidden="true"></canvas>
+  </div>
+  <a class="enter" href="#navbar">
+    浏览目录 <Icon name="lucide:arrow-down" />
+  </a>
+</willow-scroll>
+
+<style>
+  willow-scroll {
+    position: relative;
+    display: grid;
+    place-items: center;
+    isolation: isolate;
+    height: 100svh;
+    min-height: 20rem;
+    overflow: clip;
+    color: oklch(var(--bc));
+    background: radial-gradient(ellipse at 68% 42%, oklch(var(--b2)) 0, transparent 65%), oklch(var(--b1));
+  }
+
+  .margin {
+    position: absolute;
+    inset: max(1rem, 3svh) var(--gutter) auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    gap: 0.65rem;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+  }
+
+  a:hover { color: oklch(var(--s)); }
+  a :global(svg) { width: 1.15rem; height: 1.15rem; stroke-width: 1.5; }
+
+  .painting {
+    position: relative;
+    width: min(94vw, 124svh);
+    aspect-ratio: 1.45;
+    z-index: -1;
+  }
+
+  .title {
+    position: absolute;
+    inset: 46% auto auto 5%;
+    transform: translateY(-50%);
+    writing-mode: vertical-rl;
+    letter-spacing: 0.12em;
+    font: min(7.4vw, 9.4svh)/1 var(--font-brush);
+  }
+
+  .title span {
+    display: inline-block;
+    vertical-align: middle;
+    padding: 0.23em 0.11em;
+    margin-top: 0.6em;
+    color: #fff5dc;
+    background: #a63e29;
+    border-radius: 0.12em;
+    font-size: 0.23em;
+    letter-spacing: 0.08em;
+  }
+
+  canvas {
+    position: absolute;
+    right: 0;
+    width: 91%;
+    height: 100%;
+  }
+
+  .enter {
+    position: absolute;
+    bottom: max(1rem, 3svh);
+    color: oklch(var(--p));
+  }
+
+  .enter :global(svg) { transition: transform 250ms ease; }
+  .enter:hover :global(svg) { transform: translateY(4px); }
+
+  @media (max-aspect-ratio: 1/1) {
+    .painting { width: 100%; aspect-ratio: auto; height: min(111vw, 77svh); }
+    .title {
+      inset: 0 auto auto 50%;
+      transform: translateX(-50%);
+      writing-mode: horizontal-tb;
+      white-space: nowrap;
+      font-size: min(14vw, 8svh);
+    }
+    .title span { writing-mode: vertical-rl; margin: 0 0 0 0.4em; }
+    canvas {
+      width: min(111vw, 85svh);
+      height: auto;
+      aspect-ratio: 1000 / 760;
+      right: 50%;
+      transform: translateX(50%);
+      bottom: 0;
+    }
+  }
+</style>
+
+<script>
+  import { createInk } from "./ink";
+  import { getConditions } from "../world/xuzhou";
+
+  class WillowScroll extends HTMLElement {
+    stop?: () => void;
+
+    connectedCallback() {
+      const canvas = this.querySelector("canvas")!;
+      const ink = createInk(canvas);
+      const controller = new AbortController();
+      const { signal } = controller;
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+      let visible = true, request = 0, last = 0, clock = 0;
+      let sway = 17, lean = -9, targetSway = sway, targetLean = lean, refreshAt = 0;
+      const readWind = async () => {
+        const sample = await getConditions();
+        if (signal.aborted) return;
+        // Meteorological bearings indicate the source. An easterly wind
+        // bends the branch tips left. Bound gusts so they stay in the frame.
+        const strength = sample ? Math.tanh(sample.wind / 6) : 0;
+        targetSway = sample ? 4 + 24 * strength : 17;
+        targetLean = sample ? -34 * strength * Math.sin(sample.direction * Math.PI / 180) : -9;
+      };
+      const mouse: [number, number, number] = [0, 0, 0];
+      let x = 0, y = 0, inside = false;
+      const schedule = () => {
+        if (!signal.aborted && !request && visible && !document.hidden) request = requestAnimationFrame(render);
+      };
+      const render = (now: number) => {
+        request = 0;
+        if (!visible || document.hidden) return;
+        const delta = Math.min(0.06, (now - last) / 1000);
+        if (!reduced.matches && delta < (inside ? 0.015 : 0.03)) return schedule();
+        last = now;
+        if (!reduced.matches) {
+          if (now >= refreshAt) {
+            refreshAt = now + 15 * 60_000;
+            void readWind();
+          }
+          clock += delta;
+          const ease = 1 - Math.exp(-delta * 1.4);
+          sway += (targetSway - sway) * ease;
+          lean += (targetLean - lean) * ease;
+        }
+        const chase = 1 - Math.exp(-delta * 18);
+        mouse[0] += (x - mouse[0]) * chase;
+        mouse[1] += (y - mouse[1]) * chase;
+        mouse[2] += (Number(inside) - mouse[2]) * (1 - Math.exp(-delta * 8));
+        if (reduced.matches) mouse[2] = 0;
+        ink.draw({
+          time: clock,
+          sway, lean,
+          night: document.documentElement.dataset.themeType === "dark",
+          scroll: reduced.matches ? 0 : Math.min(1, Math.max(0, scrollY / this.clientHeight)),
+          mouse,
+        });
+        if (!reduced.matches) schedule();
+      };
+      const visibility = new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        schedule();
+      });
+      visibility.observe(this);
+      const resize = new ResizeObserver(() => {
+        const factor = Math.min(2, Math.max(1.5, devicePixelRatio));
+        canvas.width = Math.round(canvas.clientWidth * factor);
+        canvas.height = Math.round(canvas.clientHeight * factor);
+        schedule();
+      });
+      resize.observe(canvas);
+      const theme = new MutationObserver(schedule);
+      theme.observe(document.documentElement, { attributeFilter: ["data-theme-type"] });
+      reduced.addEventListener("change", schedule, { signal });
+      document.addEventListener("visibilitychange", schedule, { signal });
+      this.addEventListener("pointermove", event => {
+        const bounds = canvas.getBoundingClientRect();
+        x = (event.clientX - bounds.left) * 1000 / bounds.width;
+        y = (event.clientY - bounds.top) * 760 / bounds.height;
+        if (!inside) { mouse[0] = x; mouse[1] = y; }
+        inside = true;
+      }, { signal });
+      const release = () => { inside = false; };
+      this.addEventListener("pointerleave", release, { signal });
+      this.addEventListener("pointercancel", release, { signal });
+      this.addEventListener("pointerup", e => { if (e.pointerType === "touch") release(); }, { signal });
+
+      // Only advance on a downward wheel inside the cover. Touch swipes,
+      // keyboard scrolling and the directory itself retain native scrolling.
+      let lastWheel = -Infinity;
+      this.addEventListener("wheel", event => {
+        if (event.ctrlKey || event.deltaY <= 0 || Math.abs(event.deltaX) > event.deltaY) return;
+        if (scrollY > this.clientHeight * 0.8) return;
+        event.preventDefault();
+        if (event.timeStamp - lastWheel < 600) return;
+        lastWheel = event.timeStamp;
+        document.getElementById("navbar")?.scrollIntoView({ behavior: reduced.matches ? "instant" : "smooth" });
+      }, { signal, passive: false });
+      this.stop = () => {
+        controller.abort();
+        visibility.disconnect();
+        resize.disconnect();
+        theme.disconnect();
+        cancelAnimationFrame(request);
+        ink.dispose();
+      };
+    }
+
+    disconnectedCallback() { this.stop?.(); }
+  }
+  customElements.define("willow-scroll", WillowScroll);
+</script>

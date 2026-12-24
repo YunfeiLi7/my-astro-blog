@@ -1,146 +1,150 @@
 ---
 import dayjs from "@utils/dayjs";
 import type { CollectionEntry } from "astro:content";
+import { Icon } from "astro-icon/components";
 import { coverFile } from "./world/cover";
 
 interface Props {
   posts: CollectionEntry<"blog">[];
 }
 
-const scenes = Astro.props.posts.flatMap(({ id, data }) =>
-  coverFile(data.image)
-    ? [{
-        image: `/world/previews/${id}.webp`,
-        title: data.title,
-        href: `/blog/${id}/`,
-        date: dayjs(data.pubDate).format("YYYY-MM-DD"),
-      }]
-    : []
-);
+// The courtyard supplies newest-first posts. ReadingTrail also uses this list.
+const scenes = Astro.props.posts.filter(({ data }) => !data.draft).map(({ id, data }) => ({
+  title: data.title,
+  href: `/blog/${id}/`,
+  date: dayjs(data.pubDate).format("YYYY-MM-DD"),
+  image: coverFile(data.image) ? `/world/previews/${id}.webp` : "",
+  categories: data.categories ?? [],
+}));
+const categories = [...new Set(scenes.flatMap(scene => scene.categories))];
 ---
 
-{scenes.length > 0 && (
-  <a class="pond" data-scenes={JSON.stringify(scenes)} href={scenes[0].href} data-astro-prefetch="false"
-    aria-label="池塘借景，随机读一篇文章">
-    <svg viewBox="390 330 690 330" aria-hidden="true">
-      <defs>
-        <!-- Both sides of the bridge, in the original map's pixel coordinates. -->
-        <path id="pond-shore" d="
-          M410 441 Q409 417 441 411 L483 394 Q532 387 542 360
-          Q594 363 654 353 L657 400 L676 416
-          C693 379 743 404 749 464 L810 502 L871 535
-          L895 547 Q932 562 937 589 L912 604 L872 631
-          Q808 649 749 646 Q668 642 576 618
-          L531 590 Q492 591 468 560 L421 538 Q393 499 410 441 Z
-          M732 357 Q794 378 849 368 Q923 339 994 381
-          L1044 410 L1051 431 Q995 449 947 409 L932 394
-          Q910 437 848 422 L861 453 L872 475 L832 454 L796 408 Z" />
-        <filter id="pond-feather" color-interpolation-filters="sRGB">
-          <feGaussianBlur stdDeviation="8" />
-        </filter>
-        <mask id="pond-mist" maskUnits="userSpaceOnUse" x="390" y="330" width="690" height="330">
-          <g filter="url(#pond-feather)">
-            <use href="#pond-shore" fill="white" stroke="black" stroke-width="14" />
-            <!-- Let the original willow tips and the waterbirds show through. -->
-            <path fill="black" d="M421 428 L447 383 L537 342 L639 342 L592 422
-              L561 382 L518 416 L474 404 L459 451 Z" />
-            <g class="ducks">
-              <ellipse cx="573" cy="471" rx="22" ry="12" />
-              <ellipse cx="620" cy="487" rx="22" ry="12" />
-            </g>
-          </g>
-        </mask>
-        <radialGradient id="pond-ink">
-          <stop offset="0" stop-color="#092528" stop-opacity=".86" />
-          <stop offset=".6" stop-color="#092528" stop-opacity=".52" />
-          <stop offset="1" stop-color="#092528" stop-opacity="0" />
-        </radialGradient>
-      </defs>
-      <g class="reflection" mask="url(#pond-mist)">
-        <image x="390" y="330" width="690" height="330" preserveAspectRatio="xMidYMid slice" />
-        <ellipse cx="623" cy="534" rx="245" ry="88" fill="url(#pond-ink)" />
-      </g>
-      <use class="water" href="#pond-shore" fill="transparent" />
-    </svg>
-    <strong id="pond-title"></strong>
-  </a>
-)}
+<button type="button" class="pond" aria-haspopup="dialog" aria-controls="pond-books" data-astro-prefetch="false"
+  aria-label="临水选文，打开池塘文章目录" data-scenes={scenes.length ? JSON.stringify(scenes) : undefined}>
+  <!-- The two banks share coordinates in all eight 1223 × 800 maps. Leave the bridge and pavilion clear. -->
+  <svg viewBox="390 330 690 330" preserveAspectRatio="none" aria-hidden="true">
+    <path class="water" fill="transparent" d="
+      M404 459 Q404 410 451 401 Q490 397 514 369 Q564 340 657 346
+      L657 399 L674 414 C688 383 743 398 748 464 L800 494 L857 525
+      Q886 548 945 568 Q949 616 874 641 Q804 657 734 650 L654 643
+      Q596 635 563 620 L537 596 Q486 600 473 573 L443 545 L417 544
+      Q400 498 404 459 Z
+      M730 354 Q802 376 869 365 Q920 350 961 371 L1045 405 L1062 434
+      Q1040 456 1028 442 L1025 428 L1008 438 L941 410 L932 398
+      Q908 445 851 425 L871 461 L872 482 L831 459 L785 403 L725 371 Z" />
+  </svg>
+  <span>临水选文</span>
+</button>
+
+<dialog id="pond-books" aria-labelledby="pond-heading">
+  <div class="folio">
+    <div class="masthead">
+      <svg class="lotus" viewBox="0 0 82 52" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true">
+        <g stroke-width="1.3" stroke-linejoin="round" style="color:var(--seal)">
+          <path fill="currentColor" fill-opacity=".13" d="M36 36Q28 28 32 14Q34 7 38 4Q49 19 36 36ZM36 36Q23 20 13 23Q20 37 36 36Z"/>
+          <path d="M36 36Q26 33 20 12Q32 17 36 36Q41 17 54 12Q49 31 36 36ZM36 36Q49 22 61 22Q54 35 36 36"/>
+          <path d="M22 37Q29 34 36 36L49 37Q34 42 22 37" fill="currentColor" fill-opacity=".38"/>
+        </g>
+        <path d="M5 42Q13 40 25 42M20 47Q39 45 61 47M63 44L76 45M46 42Q53 40 67 42"/>
+        <path fill="currentColor" stroke="none" opacity=".62" d="M50 39Q58 30 79 35Q76 41 69 40L66 37L65 40ZM3 37Q5 31 17 35Q20 41 3 37"/>
+      </svg>
+      <h2 id="pond-heading">临水选文</h2>
+      <output aria-live="polite">共 {scenes.length} 篇</output>
+      <button type="button" class="close" aria-label="关闭选文"><Icon name="lucide:x" /></button>
+    </div>
+    {scenes.length > 0 && (
+      <div class="filters">
+        <div role="group" aria-label="按分类筛选">
+          <button type="button" data-category="" aria-pressed="true">全部</button>
+          {categories.map(category => (
+            <button type="button" data-category={category} aria-pressed="false">{category}</button>
+          ))}
+        </div>
+        <label>
+          <Icon name="lucide:search" />
+          <input type="search" placeholder="查找篇名" aria-label="查找篇名" />
+        </label>
+      </div>
+    )}
+    <ol aria-label="文章，按发布时间从新到旧"></ol>
+    <p hidden={scenes.length > 0}>{scenes.length ? "没有找到文章，试试其他篇名或分类。" : "池畔还没有文章。"}</p>
+    <template>
+      <li>
+        <a data-astro-prefetch="false">
+          <span class="cover"><img alt="" width="690" height="330" loading="lazy" decoding="async" /></span>
+          <span>
+            <span class="metadata"><em></em><time></time></span>
+            <strong></strong>
+          </span>
+        </a>
+      </li>
+    </template>
+  </div>
+</dialog>
 
 <script>
   import type { Entry } from "./world/daily";
 
-  function hide(pond: HTMLAnchorElement) {
-    pond.removeAttribute("data-preview");
-    pond.removeAttribute("aria-labelledby");
-  }
-
   document.addEventListener("astro:page-load", () => {
-    const pond = document.querySelector<HTMLAnchorElement>(".pond[data-scenes]");
-    if (!pond) return;
-    const scenes: Entry[] = JSON.parse(pond.dataset.scenes!);
-    const photo = pond.querySelector("image")!;
-    const title = pond.querySelector("strong")!;
-    let index = -1;
-    let pending = 0;
+    const pond = document.querySelector<HTMLButtonElement>("button.pond");
+    const dialog = document.querySelector<HTMLDialogElement>("#pond-books");
+    if (!pond || !dialog) return;
 
-    const draw = (hover = false) => {
-      const count = scenes.length;
-      const step = 1 + Math.floor(Math.random() * (index < 0 ? count : count - 1));
-      index = (index + step) % count;
-      const scene = scenes[index];
-      clearTimeout(pending);
-      if (photo.getAttribute("href") !== scene.image) {
-        photo.removeAttribute("data-loaded");
-        photo.removeAttribute("href");
-        // Title and click target are immediate. Skip requests on a passing pointer.
-        const load = () => {
-          if (pond.isConnected && pond.hasAttribute("data-preview")) {
-            photo.setAttribute("href", scene.image);
-          }
+    const list = dialog.querySelector("ol")!;
+    const template = dialog.querySelector("template")!;
+    const search = dialog.querySelector("input");
+    const filters = dialog.querySelectorAll<HTMLButtonElement>("[data-category]");
+    const count = dialog.querySelector("output")!;
+    const empty = dialog.querySelector("p")!;
+    let category = "";
+
+    // Keep thumbnails out of the initial map load. Build the list once on the first visit.
+    const prepare = () => {
+      const scenes: (Entry & { categories: string[] })[] = JSON.parse(pond.dataset.scenes ?? "[]");
+      const rows = scenes.map(scene => {
+        const item = template.content.firstElementChild!.cloneNode(true) as HTMLLIElement;
+        item.querySelector("a")!.href = scene.href;
+        const cover = item.querySelector("img")!;
+        if (scene.image) {
+          cover.onerror = () => cover.remove();
+          cover.src = scene.image;
+        } else cover.remove();
+        item.querySelector("em")!.textContent = scene.categories.join(" · ");
+        const date = item.querySelector("time")!;
+        date.dateTime = scene.date;
+        date.textContent = scene.date.replaceAll("-", ".");
+        item.querySelector("strong")!.textContent = scene.title;
+        list.append(item);
+        return { item, title: scene.title.toLowerCase(), categories: scene.categories };
+      });
+
+      const filter = () => {
+        const query = search?.value.trim().toLowerCase() ?? "";
+        let visible = 0;
+        for (const row of rows) {
+          row.item.hidden = !row.title.includes(query) || (category !== "" && !row.categories.includes(category));
+          if (!row.item.hidden) visible++;
+        }
+        list.scrollTop = 0;
+        count.textContent = `共 ${visible} 篇`;
+        empty.hidden = visible > 0;
+      };
+      if (search) search.oninput = filter;
+      for (const button of filters) {
+        button.onclick = () => {
+          category = button.dataset.category!;
+          for (const other of filters) other.setAttribute("aria-pressed", String(button === other));
+          filter();
         };
-        if (hover) pending = window.setTimeout(load, 75);
-        else photo.setAttribute("href", scene.image);
       }
-      pond.href = scene.href;
-      title.textContent = scene.title;
-      pond.setAttribute("aria-labelledby", title.id);
-      pond.setAttribute("data-preview", "");
     };
 
-    const show = (hover = false) => { if (!pond.hasAttribute("data-preview")) draw(hover); };
-    photo.onload = () => {
-      if (photo.getAttribute("href") === scenes[index]?.image) photo.setAttribute("data-loaded", "");
+    pond.onclick = () => {
+      if (!list.childElementCount && search) prepare();
+      dialog.showModal();
     };
-    photo.onerror = () => photo.removeAttribute("data-loaded");
-    pond.onpointerenter = event => { if (event.pointerType === "mouse") show(true); };
-    pond.onpointerleave = event => {
-      if (event.pointerType === "mouse" && !pond.matches(":focus-visible")) hide(pond);
-    };
-    pond.onfocus = () => { if (pond.matches(":focus-visible")) show(); };
-    pond.onblur = () => hide(pond);
-    pond.onclick = event => {
-      // Touch has no hover. The first tap previews, the second follows the link.
-      if (!pond.hasAttribute("data-preview")) {
-        event.preventDefault();
-        show();
-      }
-    };
-    pond.onkeydown = event => {
-      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-        event.preventDefault();
-        draw();
-      }
-    };
-  });
-
-  document.addEventListener("pointerdown", event => {
-    const active = document.querySelector<HTMLAnchorElement>(".pond[data-preview]");
-    if (active && !active.contains(event.target as Node)) hide(active);
-  });
-  document.addEventListener("keydown", event => {
-    if (event.key !== "Escape") return;
-    const active = document.querySelector<HTMLAnchorElement>(".pond[data-preview]");
-    if (active) hide(active);
+    dialog.querySelector<HTMLButtonElement>(".close")!.onclick = () => dialog.close();
+    dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
   });
 </script>
 
@@ -152,40 +156,145 @@ const scenes = Astro.props.posts.flatMap(({ id, data }) =>
     width: calc(690 / 1223 * 100%);
     height: calc(330 / 800 * 100%);
     pointer-events: none;
+    padding: 0;
     outline: none;
   }
-  svg { display: block; width: 100%; height: 100%; }
+  .pond svg { display: block; width: 100%; height: 100%; }
   .water { pointer-events: fill; cursor: pointer; }
-  .pond:focus-visible .water { stroke: #fff3be; stroke-width: 2; }
-  :global(.world[data-season="winter"][data-light="night"]) .ducks { display: none; }
-  /* Fade the composited SVG, keeping the filtered shoreline out of the animation. */
-  svg, strong { opacity: 0; transition: opacity .2s ease; }
-  .pond[data-preview] svg, .pond[data-preview] strong { opacity: 1; }
-  image { opacity: 0; }
-  image[data-loaded] { opacity: .67; }
-  strong {
+  .pond span {
     position: absolute;
-    left: calc(233 / 690 * 100%);
-    top: calc(204 / 330 * 100%);
+    left: 33%;
+    top: 68%;
     transform: translate(-50%, -50%);
-    width: 49%;
-    text-align: center;
-    text-wrap: balance;
-    overflow-wrap: anywhere;
-    color: #fff7db;
-    font: 500 clamp(13px, 1.82cqw, 32px)/1.4 KaiTi, "STKaiti", "Songti SC", serif;
-    letter-spacing: .07em;
-    text-shadow: 0 1px 3px #071d1f, 0 0 8px #071d1f;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    padding: .24em .63em .26em;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--paper) 94%, transparent);
+    color: var(--ink);
+    box-shadow: 0 2px 6px #09251b47;
+    font: 400 clamp(12px, 1.48cqw, 24px)/1.2 var(--font-heading);
+    letter-spacing: .075em;
+    white-space: nowrap;
+    cursor: pointer;
+    pointer-events: auto;
   }
-  @container (max-width: 560px) {
-    strong { width: 54%; letter-spacing: 0; line-height: 1.23; -webkit-line-clamp: 3; }
+  .pond span::before {
+    content: "";
+    display: inline-block;
+    width: .39em;
+    height: .39em;
+    margin: 0 .45em .16em 0;
+    transform: rotate(45deg);
+    background: var(--seal);
   }
-  :global(.world[data-motion="off"]) :is(svg, strong) { transition: none; }
-  @media (prefers-reduced-motion: reduce) {
-    svg, strong { transition: none; }
+  .pond:is(:hover,:focus-visible) span { color: var(--paper); background: var(--ink); }
+  .pond:is(:hover,:focus-visible) span::before { background: currentColor; }
+  .pond:focus-visible span { outline: 2px solid var(--paper); outline-offset: 2px; }
+  .pond:focus-visible .water { stroke: #fff2bf; stroke-width: 2; }
+
+  :global(html:has(#pond-books[open])) { overflow: hidden; }
+  dialog {
+    width: min(94vw, 56rem);
+    max-width: none;
+    max-height: none;
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: .35rem;
+    color: var(--ink);
+    background:
+      radial-gradient(ellipse at 0 0, color-mix(in srgb, var(--line) 14%, transparent), transparent 55%),
+      var(--paper);
+    box-shadow: 0 1rem 5rem #060e1770;
+    font-family: var(--font-wenkai);
+  }
+  dialog::backdrop { background: #0b1a1ba8; }
+  .folio {
+    display: flex;
+    flex-direction: column;
+    height: min(82dvh, 45rem);
+    border: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+    margin: .38rem;
+    padding: 1.25rem clamp(1rem, 3.5vw, 2.25rem) 1rem;
+  }
+  .masthead, .filters, [role="group"], label, .metadata { display: flex; align-items: center; }
+  .masthead { gap: .9rem; white-space: nowrap; }
+  .lotus { width: 3.5rem; }
+  h2 { font: 400 clamp(1.6rem, 3.6vw, 2.15rem)/1.3 var(--font-brush); letter-spacing: .12em; }
+  output { font-size: .9rem; opacity: .78; }
+  .close { display: grid; place-items: center; font-size: 1.4rem; width: 2.75rem; height: 2.75rem; margin-left: auto; }
+  .filters {
+    justify-content: space-between;
+    gap: .45rem 1rem;
+    flex-wrap: wrap-reverse;
+    padding-block: .75rem;
+    border-bottom: 1px solid var(--line);
+  }
+  [role="group"] { gap: clamp(.75rem, 2.5vw, 1.5rem); flex-wrap: wrap; }
+  [data-category] { min-height: 2.35rem; border-bottom: 2px solid transparent; }
+  [aria-pressed="true"] { border-color: currentColor; color: var(--seal); }
+  label {
+    gap: .5rem;
+    padding: .45rem .7rem;
+    border: 1px solid var(--line);
+    border-radius: .2rem;
+    width: 12rem;
+  }
+  input { min-width: 0; width: 100%; background: transparent; outline: none; }
+  input::placeholder { color: inherit; opacity: .65; }
+  label:focus-within { border-color: var(--seal); }
+  button:hover, a:is(:hover,:focus-visible) strong { color: var(--seal); }
+  dialog :is(button,a):focus-visible { outline: 2px solid var(--seal); outline-offset: 2px; }
+  ol {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.55rem 1.25rem;
+    padding: 1.25rem .35rem;
+    margin-inline: -.35rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--line) transparent;
+    scrollbar-width: thin;
+  }
+  a { display: block; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+  .cover { display: block; aspect-ratio: 690 / 330; background: var(--map) center / cover; border-radius: .15rem; }
+  .cover img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+  .metadata { font-size: .83rem; margin-block: .7rem .3rem; gap: .55rem; }
+  em { font-style: normal; color: var(--seal); }
+  em:empty { display: none; }
+  time { font-size: .76rem; font-family: var(--font-mono); opacity: .73; }
+  strong { display: block; font: 400 1.1rem/1.5 var(--font-heading); }
+  p { margin: auto; text-align: center; }
+  @media (max-width: 48rem) {
+    ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    label { width: 100%; }
+    [role="group"] { width: 100%; justify-content: space-between; gap: .15rem; }
+  }
+  @media (max-width: 36rem) {
+    .folio { padding: .55rem .85rem; height: 88dvh; }
+    .masthead { gap: .45rem; }
+    .lotus { width: 2.35rem; }
+    .close { margin-right: -.5rem; }
+    .filters { padding-block: .6rem .35rem; }
+    [role="group"] { font-size: clamp(.8rem, 3.8vw, 1rem); }
+    ol { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; padding-block: 1rem; }
+    a { display: grid; grid-template-columns: 31% 1fr; align-items: center; gap: .85rem; }
+    .cover { aspect-ratio: 4 / 3; }
+    .metadata { margin-block: 0 .25rem; font-size: .78rem; }
+    time { font-size: .7rem; }
+    strong { font-size: 1rem; }
+  }
+  @media (max-width: 22rem) {
+    .lotus { display: none; }
+    h2 { font-size: 1.45rem; }
+  }
+  @media (max-height: 32rem) {
+    .folio { height: calc(100dvh - 2rem); padding-block: .25rem; }
+    .lotus { width: 2.5rem; }
+    h2 { font-size: 1.5rem; }
+    .filters { padding-block: 0 .25rem; }
+    [role="group"] { width: auto; gap: .5rem; font-size: .9rem; }
+    label { width: 9.5rem; padding-block: .25rem; }
+    ol { padding-block: .6rem; }
   }
 </style>
