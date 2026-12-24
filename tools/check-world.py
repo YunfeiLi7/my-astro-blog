@@ -11,6 +11,17 @@ from urllib.parse import parse_qs, urlsplit
 from playwright.sync_api import expect, sync_playwright
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
+# Landmark coordinates in the illustration, independent of the CSS hit boxes.
+ROOMS = {
+    "/home/": ("近况", 281, 650),
+    "/blog/": ("博客", 710, 245),
+    "/chores/making/": ("造物录", 485, 254),
+    "/chores/garden/": ("语义花园", 359, 262),
+    "/backyard/": ("会客间", 955, 507),
+    "/friend/": ("友链", 203, 651),
+    "/about/": ("居士自序", 999, 280),
+    "/chores/": ("别苑杂务", 222, 465),
+}
 
 
 class Static(http.server.SimpleHTTPRequestHandler):
@@ -40,28 +51,97 @@ def set_time(page, month, hour, minute=0):
     page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
 
 
+def map_point(page, x, y):
+    bounds = page.locator(".paper").bounding_box()
+    return (bounds["x"] + bounds["width"] * x / 1223,
+            bounds["y"] + bounds["height"] * y / 800)
+
+
+def check_rooms(page, touch):
+    rooms = page.locator(".room")
+    expect(rooms).to_have_count(len(ROOMS))
+    expect(page.locator(".directory")).to_have_count(0)
+    outlines = page.locator(".room svg, .pond svg")
+    expect(outlines).to_have_count(len(ROOMS) + 1)
+    assert outlines.evaluate_all("""items => items.every(svg =>
+        svg.querySelector('.hit').getTotalLength() > 0
+        && getComputedStyle(svg.querySelector('.rim')).stroke !== 'none'
+        && svg.getAnimations({subtree:true}).length === 0
+    )""")  # All exercise() viewports request reduced motion.
+    assert rooms.evaluate_all("""links => {
+        const map = document.querySelector('.paper').getBoundingClientRect();
+        return links.every(link => {
+            const box = link.getBoundingClientRect();
+            return box.top >= map.top && box.bottom <= map.bottom && link.dataset.astroPrefetch === 'false';
+        });
+    }""")
+
+    def destination(x, y):
+        return page.evaluate("""([x,y]) => {
+            const hit = document.elementFromPoint(x,y)?.closest('a, button');
+            return hit && (hit.getAttribute('href') || hit.tagName);
+        }""", map_point(page, x, y))
+
+    assert destination(257, 387) is None, "The old workshop must no longer be an entrance"
+    for href, (name, x, y) in ROOMS.items():
+        assert destination(x, y) == href, (name, x, y)
+        label = page.locator(f'.room[href="{href}"] > span')
+        expect(label).to_have_text(name)  # No permanently visible numerals
+        expect(label).to_have_css("opacity", "0")
+
+    # Tab navigation reveals each label without requiring a mouse.
+    rooms.first.focus()
+    page.keyboard.press("Tab")
+    page.keyboard.press("Shift+Tab")
+    for room in rooms.all():
+        expect(room).to_be_focused()
+        expect(room.locator("span")).to_have_css("opacity", "1")
+        page.keyboard.press("Tab")
+    page.locator(".pond").blur()
+
+    reveal = page.touchscreen.tap if touch else page.mouse.move
+    previous = None
+    for href, (_, x, y) in ROOMS.items():
+        reveal(*map_point(page, x, y))
+        label = page.locator(f'.room[href="{href}"] > span')
+        expect(label).to_have_css("opacity", "1")
+        if previous is not None:
+            expect(previous).to_have_css("opacity", "0")
+        previous = label
+    # A touch next to the last selected location can be snapped to it by
+    # Chromium. Tapping the empty workshop should just clear the selection.
+    reveal(*map_point(page, 257, 387))
+    expect(previous).to_have_css("opacity", "0")
+    expect(page.locator(".room[data-lit], .pond[data-lit]")).to_have_count(0)
+
+
 def check_pond(page, touch):
     pond = page.locator(".pond")
+    label = pond.locator("span")
     books = page.locator("#pond-books")
-    expect(pond.locator("span")).to_be_visible()
+    expect(label).to_have_text("临水选文")
+    expect(label).to_have_css("opacity", "0")
     expect(books).to_be_hidden()
-    bounds = page.locator(".paper").bounding_box()
-
-    def point(x, y):
-        return (bounds["x"] + bounds["width"] * x / 1223,
-                bounds["y"] + bounds["height"] * y / 800)
-
     click = page.touchscreen.tap if touch else page.mouse.click
-    page.mouse.move(*point(610, 534))
-    expect(books).to_be_hidden()
-    click(*point(764, 428))  # On the stone bridge
-    expect(books).to_be_hidden()
-    click(*point(854, 390))  # Behind the bridge
-    expect(books).to_be_visible()
+
+    def open_pond(x, y):
+        point = map_point(page, x, y)
+        if touch:
+            page.touchscreen.tap(*point)
+        else:
+            page.mouse.move(*point)
+        expect(label).to_have_css("opacity", "1")
+        expect(books).to_be_hidden()
+        click(*point)
+        expect(books).to_be_visible()
+
+    open_pond(854, 390)  # Behind the bridge
     page.keyboard.press("Escape")
     expect(books).to_be_hidden()
-    click(*point(610, 534))
-    expect(books).to_be_visible()
+    click(*map_point(page, 764, 428))  # On the bridge
+    expect(books).to_be_hidden()
+    expect(label).to_have_css("opacity", "0")
+    open_pond(610, 534)
     assert books.evaluate("""panel => {
         const posts = JSON.parse(document.querySelector('reading-trail').dataset.books);
         const links = [...panel.querySelectorAll('li a')];
@@ -86,14 +166,25 @@ def check_pond(page, touch):
     expect(visible.first.locator("strong")).to_have_text(title)
     books.locator(".close").click()
     expect(books).to_be_hidden()
+    page.mouse.move(2, 2)
     page.locator(".room").last.focus()
     page.keyboard.press("Tab")
     expect(pond).to_be_focused()
+    expect(label).to_have_css("opacity", "1")
     page.keyboard.press("Enter")
     expect(books).to_be_visible()
     page.mouse.click(2, 2)
     expect(books).to_be_hidden()
     expect(pond).to_be_focused()
+    if touch and page.viewport_size["height"] > page.viewport_size["width"]:
+        # Portrait readers can also use the larger caption after the first tap.
+        page.touchscreen.tap(*map_point(page, 610, 534))
+        caption = page.locator(".guide .visit")
+        expect(caption).to_contain_text("临水选文")
+        caption.tap()
+        expect(books).to_be_visible()
+        books.locator(".close").tap()
+        expect(books).to_be_hidden()
 
 
 def exercise(browser, base, width, height):
@@ -145,40 +236,7 @@ def exercise(browser, base, width, height):
         return width > 0 && Math.abs(width * 800 / 1223 - height) < 1;
     }""")
 
-    rooms = select(".room")
-    expect(rooms).to_have_count(8)
-    expect(select(".directory a")).to_have_count(8)
-    if width < height:
-        expect(select(".directory")).to_be_visible()
-    assert rooms.evaluate_all("""links => {
-        const map = document.querySelector('.paper').getBoundingClientRect();
-        const index = document.querySelectorAll('.directory a');
-        return links.every((link, i) => {
-            const box = link.getBoundingClientRect();
-            const span = link.querySelector('span');
-            const mark = span.querySelector('i');
-            return box.top >= map.top && box.bottom <= map.bottom
-                && span.getBoundingClientRect().height > 0 && getComputedStyle(span).opacity === '1'
-                && index[i].href === link.href && index[i].querySelector('i').textContent === mark.textContent
-                && link.dataset.astroPrefetch === 'false';
-        });
-    }""")
-    rooms.first.focus()
-    expect(rooms.first).to_be_focused()
-    rooms.first.blur()
-    # Use landmarks on the supplied map, independently of the CSS hit boxes.
-    assert select(".paper").evaluate("""paper => {
-        const r = paper.getBoundingClientRect();
-        const spots = [
-            [281, 650, '/home/'], [710, 245, '/blog/'], [257, 387, '/chores/making/'],
-            [359, 262, '/chores/garden/'], [955, 507, '/backyard/'],
-            [203, 651, '/friend/'], [999, 280, '/about/'], [222, 465, '/chores/']
-        ];
-        return spots.every(([x, y, href]) => {
-            const element = document.elementFromPoint(r.x + r.width*x/1223, r.y + r.height*y/800);
-            return element?.closest('a')?.getAttribute('href') === href;
-        });
-    }""")
+    check_rooms(page, width < 1000)
 
     select(".dial").click()
     expect(select("#garden-weather .date")).to_contain_text("10:00")
@@ -212,7 +270,10 @@ def exercise(browser, base, width, height):
     article.click()
     page.wait_for_selector("#content[data-reading-id]")
     page.wait_for_function('localStorage.getItem("garden.read.v1") !== null')
-    page.go_back(wait_until="domcontentloaded")
+    # Astro may handle Back in the existing document. Wait for the new map
+    # instead of relying on a second DOMContentLoaded navigation.
+    page.evaluate("history.back()")
+    page.wait_for_selector(".world[data-season]")
     expect_map("winter", "night")
     select(".trail-toggle").click()
     expect(select("#garden-trail ol a").first).to_have_attribute("href", href)
@@ -228,9 +289,10 @@ def exercise(browser, base, width, height):
             document.dispatchEvent(new Event('astro:page-load'));
         }""")
         expect(select(".lantern")).to_be_visible()
-        select(".room[href='/backyard/']").click()
+        _, x, y = ROOMS["/backyard/"]
+        page.mouse.click(*map_point(page, x, y))
         page.wait_for_function('localStorage.getItem("garden.parlor") !== null')
-        page.go_back(wait_until="domcontentloaded")
+        page.evaluate("history.back()")
         page.wait_for_selector(".world[data-season]")
         page.evaluate("""() => {
             const lamp = document.querySelector('.lantern');
@@ -283,8 +345,13 @@ def check_effects(browser, base):
     canvas = page.locator("garden-air canvas")
     page.wait_for_function("document.querySelector('garden-air canvas').width > 300")
     assert canvas.evaluate("el => el.width <= 1835 && el.height <= 1200")
+    marks = page.locator(".room svg, .pond svg")
+    assert marks.evaluate_all("""items => items.every(svg =>
+        svg.getAnimations({subtree:true}).some(a => a.playState === 'running')
+    )""")
     # Crossing either side of the pond must not start loading articles or previews.
-    page.locator(".pond").hover()
+    page.mouse.move(*map_point(page, 610, 534))
+    expect(page.locator(".pond > span")).to_have_css("opacity", "1")
     page.wait_for_timeout(250)
     assert not any("/world/previews/" in url or "/blog/" in url for url in requests)
     # Sample only the animals, tree and lane, without the rain or night fireflies.
@@ -310,30 +377,81 @@ def check_effects(browser, base):
     print("PASS canvas bounds, motion, reduced motion and pond hover")
 
 
-def check_making(browser, base):
-    page = browser.new_page(viewport={"width": 1230, "height": 800})
+def check_making(browser, base, touch):
+    width, height = (390, 844) if touch else (1230, 800)
+    page = browser.new_page(
+        viewport={"width": width, "height": height},
+        has_touch=touch,
+        reduced_motion="reduce" if touch else "no-preference",
+    )
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.route("https://**", lambda route: route.abort())
     page.goto(base + "/", wait_until="domcontentloaded")
-    page.locator('.room[href="/chores/making/"]').click()
-    tree = page.locator("willow-scroll canvas")
-    expect(tree).to_be_in_viewport()
-    expect(page.locator("#making-title")).not_to_be_in_viewport()
-    tree.hover()
-    page.mouse.wheel(0, 96)
-    expect(page.locator("#making-title")).to_be_in_viewport()
-    expect(page.locator('#experiments a[href^="/blog/"]').first).to_be_visible()
-    page.set_viewport_size({"width": 390, "height": 844})
-    page.emulate_media(reduced_motion="reduce")
-    page.evaluate("window.scrollTo({top:0, behavior:'instant'})")
-    expect(tree).to_be_in_viewport()
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    page.locator("willow-scroll .enter").press("Enter")
-    expect(page.locator("#making-title")).to_be_in_viewport()
+    page.wait_for_selector(".world[data-season]")
+    _, x, y = ROOMS["/chores/making/"]
+    point = map_point(page, x, y)
+    if touch:
+        page.touchscreen.tap(*point)
+        expect(page.locator('.room[href="/chores/making/"] > span')).to_have_css("opacity", "1")
+        page.touchscreen.tap(*point)
+    else:
+        page.mouse.click(*point)
+    willow = page.locator("willow-scroll")
+    projects = page.locator("#experiments")
+
+    def expect_cover():
+        expect(willow).to_have_attribute("data-view", "cover", timeout=10000)
+        expect(willow.locator("canvas")).to_be_in_viewport()
+        # Layout measurements may use the real grid under the cover. Its links
+        # must remain inaccessible to pointer, keyboard and scrolling until entry.
+        assert page.evaluate("""() => {
+            const root = document.scrollingElement;
+            const grid = document.getElementById('experiments');
+            grid.querySelector('a').focus({preventScroll:true});
+            return !grid.contains(document.activeElement) && !scrollY && root.scrollWidth <= innerWidth
+                && !!document.elementFromPoint(innerWidth/2,innerHeight/2)?.closest('willow-scroll')
+                && (root.scrollHeight <= innerHeight + 1 || ['hidden','clip'].includes(getComputedStyle(root).overflowY));
+        }""")
+
+    def expect_collection():
+        expect(willow).to_have_attribute("data-view", "collection", timeout=10000)
+        expect(willow).to_be_hidden()
+        expect(projects).to_be_in_viewport()
+        expect(page.locator("#making-title")).to_be_in_viewport()
+        expect(projects.locator('a[href^="/blog/"]').first).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    expect_cover()
+    if touch:
+        willow.locator(".enter").press("Enter")
+        expect_collection()
+        page.keyboard.press("Escape")
+        expect_cover()
+        # Playwright's touchscreen helper only supports taps; use Chromium's
+        # input events to exercise real swipes without injecting page handlers.
+        session = page.context.new_cdp_session(page)
+        for dy, check in [(-120, expect_collection), (120, expect_cover)]:
+            for kind, offset in [("touchStart", 0), ("touchMove", dy), ("touchEnd", None)]:
+                points = [] if offset is None else [{"x": width // 2, "y": height // 2 + offset}]
+                session.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
+            check()
+        session.detach()
+    else:
+        page.mouse.move(width / 2, height / 2)
+        page.mouse.wheel(0, 96)
+        expect(willow).to_have_attribute("data-view", "flying")
+        expect_collection()
+        # Wait for the trackpad inertia guard to release before scrolling the grid.
+        page.wait_for_timeout(250)
+        page.mouse.wheel(0, 360)
+        page.wait_for_function("scrollY > 100", timeout=5000)
+        page.evaluate("scrollTo({top: 0, behavior: 'instant'})")
+        page.locator("#return-willow").click()
+        expect_cover()
     assert not errors, errors
     page.close()
-    print("PASS willow opening, wheel, keyboard and project links")
+    print(f"PASS willow opening, directory and return {width}x{height}")
 
 
 def run(base):
@@ -343,7 +461,8 @@ def run(base):
             exercise(browser, base, *size)
         check_loading(browser, base)
         check_effects(browser, base)
-        check_making(browser, base)
+        check_making(browser, base, touch=False)
+        check_making(browser, base, touch=True)
         browser.close()
 
 

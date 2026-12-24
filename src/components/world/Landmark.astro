@@ -1,0 +1,123 @@
+---
+interface Props {
+  label: string;
+  box: number[];
+  path: string;
+  href?: string;
+  hit?: string;
+  delay?: number;
+  left?: number;
+  top?: number;
+  scenes?: string;
+}
+
+const { label, href, box, path, hit, delay = 0, left = 50, top = 35, scenes } = Astro.props;
+const [x, y, width, height] = box;
+const Tag = href ? "a" : "button";
+const attrs = href ? { href } : {
+  type: "button" as const, "aria-haspopup": "dialog" as const, "aria-controls": "pond-books", "data-scenes": scenes,
+};
+---
+
+<Tag
+  {...attrs}
+  class={href ? "room" : "pond"}
+  aria-label={label}
+  data-astro-prefetch="false"
+  style={`left:${100*x/1223}%;top:${100*y/800}%;width:${100*width/1223}%;height:${100*height/800}%;--delay:-${delay}s`}
+>
+  <svg aria-hidden="true" viewBox={box.join(" ")} preserveAspectRatio="none">
+    <path class="hit" d={hit ?? path} />
+    <g class="light">
+      <path class="shade" d={path} />
+      <path class="rim" d={path} />
+      <path class="gleam" d={path} pathLength="100" />
+    </g>
+  </svg>
+  <span style={`left:${left}%;top:${top}%`}>{label}</span>
+  <slot />
+</Tag>
+
+<style>
+  .room, .pond {
+    position: absolute;
+    padding: 0;
+    background: none;
+    border: none;
+    outline: none;
+    text-decoration: none;
+    pointer-events: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: none;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  path { vector-effect: non-scaling-stroke; }
+  .hit { fill: transparent; pointer-events: fill; cursor: pointer; }
+  .light { animation: breathe 4.8s ease-in-out var(--delay) infinite; }
+  .shade { stroke: #98592085; stroke-width: 3.4px; }
+  .rim { stroke: #ffdf90; stroke-width: 1.7px; }
+  .gleam {
+    stroke: #fff8d4;
+    stroke-width: 2.2px;
+    stroke-dasharray: 9 91;
+    animation: travel 7.8s linear var(--delay) infinite;
+  }
+  :global(.world[data-light="night"]) .shade { stroke: #ffad324a; stroke-width: 5px; }
+  @keyframes breathe {
+    0%, 100% { opacity: .20; }
+    52% { opacity: .89; }
+  }
+  @keyframes travel { to { stroke-dashoffset: -100; } }
+
+  span {
+    position: absolute;
+    z-index: 2;
+    opacity: 0;
+    transform: translate(-50%, -22%);
+    white-space: nowrap;
+    padding: .33em .82em;
+    font: 400 clamp(14px, 1.6cqw, 26px)/1.32 var(--font-heading);
+    letter-spacing: .1em;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    outline: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
+    outline-offset: -4px;
+    border-radius: 3px;
+    box-shadow: 0 3px 12px #21190f47;
+    transition: opacity .16s, transform .2s;
+  }
+  :is(.room, .pond):is([data-lit], :focus-visible) .light {
+    animation: none;
+    opacity: 1;
+    filter: drop-shadow(0 0 4px #ffc44be6);
+  }
+  :is(.room, .pond):is([data-lit], :focus-visible) .rim {
+    stroke: #fff3b0;
+    stroke-width: 2.6px;
+  }
+  :is(.room, .pond):is([data-lit], :focus-visible) span {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  [data-lit="hover"] span { pointer-events: auto; cursor: pointer; }
+  @container (max-width: 740px) {
+    .rim { stroke-width: 1.3px; }
+    .gleam { stroke-width: 1.5px; }
+    .shade { stroke-width: 2.6px; }
+    :is(.room, .pond):is([data-lit], :focus-visible) .rim { stroke-width: 1.8px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .light { animation: none; opacity: .7; }
+    .gleam { display: none; }
+    span { transition: none; }
+  }
+</style>

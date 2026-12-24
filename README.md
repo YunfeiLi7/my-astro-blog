@@ -16,13 +16,15 @@
 
 ## 寒柳别苑 · 改版预览
 
-[观看 16 秒交互演示（WebM，5.8 MB）](docs/preview/courtyard.webm?raw=true) · 录屏使用模拟春雨，实际访问时自动获取徐州天气。
+[观看庭院与粒子柳树的交互演示（WebM）](docs/preview/courtyard.webm?raw=true) · 录屏使用模拟春雨，实际访问时自动获取徐州天气。
 
 打开首页就是[寒柳别苑](src/components/world/Courtyard.astro)。庭院随江苏徐州的日照、时令与天气变化。雨天孩子撑伞沿石径跑过，鸭子在桥边游水，柳梢随风摆动。下图以春雨为例，详见[四季与天气说明](docs/world-seasons.md)。
 
 ![寒柳别苑春雨预览](docs/preview/courtyard.jpg)
 
-点湖面打开[临水选文](docs/preview/pond.jpg)，按分类和篇名找文章。点工坊进入造物录，移动鼠标可拨开柳枝上的粒子，向下滚动即可浏览项目和实验。
+把鼠标移到泛着微光的位置就能看见地名，点击进入。触屏上轻点一次看名称，再点一次进入。点湖面打开[临水选文](docs/preview/pond.jpg)，按分类和篇名找文章。
+
+点[湖边的柳树](docs/preview/willow-entry.jpg)进入造物录。移动鼠标拨开柳枝上的粒子，滚动滚轮或向上轻扫，粒子会在眼前散开，再聚成项目封面和标题。点「回到柳下」可回到柳树前。
 
 ![造物录的粒子垂柳](docs/preview/making.jpg)
 

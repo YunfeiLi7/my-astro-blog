@@ -2,6 +2,7 @@
 import dayjs from "@utils/dayjs";
 import type { CollectionEntry } from "astro:content";
 import { Icon } from "astro-icon/components";
+import Landmark from "./world/Landmark.astro";
 import { coverFile } from "./world/cover";
 
 interface Props {
@@ -19,22 +20,28 @@ const scenes = Astro.props.posts.filter(({ data }) => !data.draft).map(({ id, da
 const categories = [...new Set(scenes.flatMap(scene => scene.categories))];
 ---
 
-<button type="button" class="pond" aria-haspopup="dialog" aria-controls="pond-books" data-astro-prefetch="false"
-  aria-label="临水选文，打开池塘文章目录" data-scenes={scenes.length ? JSON.stringify(scenes) : undefined}>
-  <!-- The two banks share coordinates in all eight 1223 × 800 maps. Leave the bridge and pavilion clear. -->
-  <svg viewBox="390 330 690 330" preserveAspectRatio="none" aria-hidden="true">
-    <path class="water" fill="transparent" d="
-      M404 459 Q404 410 451 401 Q490 397 514 369 Q564 340 657 346
-      L657 399 L674 414 C688 383 743 398 748 464 L800 494 L857 525
-      Q886 548 945 568 Q949 616 874 641 Q804 657 734 650 L654 643
-      Q596 635 563 620 L537 596 Q486 600 473 573 L443 545 L417 544
-      Q400 498 404 459 Z
-      M730 354 Q802 376 869 365 Q920 350 961 371 L1045 405 L1062 434
-      Q1040 456 1028 442 L1025 428 L1008 438 L941 410 L932 398
-      Q908 445 851 425 L871 461 L872 482 L831 459 L785 403 L725 371 Z" />
-  </svg>
-  <span>临水选文</span>
-</button>
+<!-- A single target on both sides of the bridge, clear of the pavilion. -->
+<Landmark
+  label="临水选文"
+  box={[390, 330, 690, 330]}
+  left={33}
+  top={68}
+  delay={.85}
+  scenes={scenes.length ? JSON.stringify(scenes) : undefined}
+  path="M449 396 C413 403 402 428 413 454 Q387 496 428 543
+        M449 550 Q464 589 530 595 Q547 618 590 623
+        M625 634 Q802 666 880 637 M911 628 Q940 610 935 571
+        M848 524 Q793 508 748 467 C735 391 694 387 674 414 L657 400 L657 352
+        M731 355 Q758 367 798 369 M852 368 Q947 334 1047 405"
+  hit="M404 459 Q404 410 451 401 Q490 397 514 369 Q564 340 657 346
+       L657 399 L674 414 C688 383 743 398 748 464 L800 494 L857 525
+       Q886 548 945 568 Q949 616 874 641 Q804 657 734 650 L654 643
+       Q596 635 563 620 L537 596 Q486 600 473 573 L443 545 L417 544
+       Q400 498 404 459 Z
+       M730 354 Q802 376 869 365 Q920 350 961 371 L1045 405 L1062 434
+       Q1040 456 1028 442 L1025 428 L1008 438 L941 410 L932 398
+       Q908 445 851 425 L871 461 L872 482 L831 459 L785 403 L725 371 Z"
+/>
 
 <dialog id="pond-books" aria-labelledby="pond-heading">
   <div class="folio">
@@ -149,49 +156,6 @@ const categories = [...new Set(scenes.flatMap(scene => scene.categories))];
 </script>
 
 <style>
-  .pond {
-    position: absolute;
-    left: calc(390 / 1223 * 100%);
-    top: calc(330 / 800 * 100%);
-    width: calc(690 / 1223 * 100%);
-    height: calc(330 / 800 * 100%);
-    pointer-events: none;
-    padding: 0;
-    outline: none;
-  }
-  .pond svg { display: block; width: 100%; height: 100%; }
-  .water { pointer-events: fill; cursor: pointer; }
-  .pond span {
-    position: absolute;
-    left: 33%;
-    top: 68%;
-    transform: translate(-50%, -50%);
-    padding: .24em .63em .26em;
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    background: color-mix(in srgb, var(--paper) 94%, transparent);
-    color: var(--ink);
-    box-shadow: 0 2px 6px #09251b47;
-    font: 400 clamp(12px, 1.48cqw, 24px)/1.2 var(--font-heading);
-    letter-spacing: .075em;
-    white-space: nowrap;
-    cursor: pointer;
-    pointer-events: auto;
-  }
-  .pond span::before {
-    content: "";
-    display: inline-block;
-    width: .39em;
-    height: .39em;
-    margin: 0 .45em .16em 0;
-    transform: rotate(45deg);
-    background: var(--seal);
-  }
-  .pond:is(:hover,:focus-visible) span { color: var(--paper); background: var(--ink); }
-  .pond:is(:hover,:focus-visible) span::before { background: currentColor; }
-  .pond:focus-visible span { outline: 2px solid var(--paper); outline-offset: 2px; }
-  .pond:focus-visible .water { stroke: #fff2bf; stroke-width: 2; }
-
   :global(html:has(#pond-books[open])) { overflow: hidden; }
   dialog {
     width: min(94vw, 56rem);

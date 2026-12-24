@@ -1,6 +1,7 @@
 ---
 import ProductCard from "@/components/ProductCard.astro";
 import Willow from "@/components/making/Willow.astro";
+import { Icon } from "astro-icon/components";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { getAllPosts } from "@/utils/blogUtils";
 import { postThumbUrl } from "@/utils/thumbUrl";
@@ -27,9 +28,12 @@ const products = [
 >
   <Willow slot="overture" />
   <section id="experiments" class="paper-sheet p-5 sm:p-8 scroll-mt-24" aria-labelledby="making-title">
-    <div class="mb-6 flex items-end justify-between gap-4 border-b border-base-300 pb-5">
+    <div class="mb-6 flex flex-wrap items-center gap-3 border-b border-base-300 pb-5">
       <h1 id="making-title" class="text-3xl tracking-widest sm:text-4xl">造物录</h1>
-      <span class="font-mono text-xs uppercase tracking-[0.18em] text-base-content/45">{products.length} projects</span>
+      <span class="hidden sm:inline font-mono text-xs uppercase tracking-[0.18em] text-base-content/45">{products.length} projects</span>
+      <button id="return-willow" type="button" hidden class="ml-auto min-h-11 text-primary hover:text-secondary">
+        <Icon name="lucide:arrow-left" class="inline-block mr-1" />回到柳下
+      </button>
     </div>
 
     <div class="grid grid-cols-1 gap-7 sm:grid-cols-2">
@@ -49,7 +53,7 @@ const products = [
             articleUrl={`/blog/${post.id}/`}
             projectUrl={projectUrl}
             projectLabel={projectLabel}
-            priority={index === 0}
+            priority={index < 2}
           />
         );
       })}
