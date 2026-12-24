@@ -238,7 +238,7 @@ export default function DossierArchive({
     const detailWhoText = detailWhoItem ? detailWhoItem.answer : "未知节点的旅人";
 
     return (
-      <div className="fixed inset-0 z-50 bg-[#fcfaf2] overflow-y-auto font-mono text-black">
+      <div data-ink-dialog="" className="fixed inset-0 z-50 bg-[#fcfaf2] overflow-y-auto font-mono text-black">
         <div className="max-w-4xl mx-auto p-4 md:p-8 min-h-screen flex flex-col">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 pb-6 border-b-8 border-black gap-4">
             <button
@@ -307,7 +307,7 @@ export default function DossierArchive({
   return (
     <div className="bg-[#fcfaf2] text-black font-mono p-4 md:p-8 border-4 border-black shadow-[8px_8px_0_0_#111] relative">
       {showAdminModal && (
-        <div className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center p-4">
+        <div data-ink-dialog="" className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center p-4">
           <div className="bg-[#fcfaf2] border-4 border-black p-6 shadow-[8px_8px_0_0_#ffcc00] max-w-sm w-full">
             <h3 className="text-xl font-black mb-4 uppercase text-black">System Override</h3>
             <p className="text-sm font-bold mb-4">请输入站长访问密钥：</p>
@@ -432,7 +432,9 @@ if (adminPwd === (import.meta.env.PUBLIC_ADMIN_PASSWORD || "")) {
               历史卷宗 〈 ARCHIVES 〉
             </legend>
 
-            {loadingDb ? (
+            {!supabase ? (
+              <p className="p-4 text-sm">当前预览未连接问卷库，可阅读题目，暂时无法提交或查看答卷。</p>
+            ) : loadingDb ? (
               <div className="py-20 text-center font-bold text-lg animate-pulse text-black">
                 系统正在同步异星节点数据...
               </div>

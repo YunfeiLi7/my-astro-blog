@@ -112,8 +112,12 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
   </MainCard>
 </BaseLayout>
 <script>
-  document.addEventListener("astro:page-load", () => {
-    if (location.pathname.replace(/\/$/, "") !== "/backyard") return;
+  // Opening the painting alone does not mark new guestbook messages as read.
+  function markVisited() {
+    if (!document.querySelector('ink-scroll[data-subject="pavilion"][data-view="collection"]')
+      || location.pathname.replace(/\/$/, "") !== "/backyard") return;
     try { localStorage.setItem("garden.parlor", String(Date.now())); } catch {}
-  });
+  }
+  document.addEventListener("astro:page-load", markVisited);
+  document.addEventListener("ink:view", markVisited);
 </script>

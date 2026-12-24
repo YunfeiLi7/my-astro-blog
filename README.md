@@ -14,28 +14,32 @@
 
 </div>
 
-## 寒柳别苑 · 改版预览
+## 寒柳别苑 · 四时庭院
 
-[观看庭院与粒子柳树的交互演示（WebM）](docs/preview/courtyard.webm?raw=true) · 录屏使用模拟春雨，实际访问时自动获取徐州天气。
+[观看 28 秒交互演示](docs/preview/courtyard.webm?raw=true) · [九幅开场一览](docs/preview/album.jpg) · [手机庭院](docs/preview/courtyard-mobile.jpg) · [四季与操作说明](docs/world-seasons.md)
 
-打开首页就是[寒柳别苑](src/components/world/Courtyard.astro)。庭院随江苏徐州的日照、时令与天气变化。雨天孩子撑伞沿石径跑过，鸭子在桥边游水，柳梢随风摆动。下图以春雨为例，详见[四季与天气说明](docs/world-seasons.md)。
+![寒柳别苑冬景](docs/preview/courtyard.jpg)
 
-![寒柳别苑春雨预览](docs/preview/courtyard.jpg)
+首页按徐州时令展开画卷。点「春夏秋冬」可随时赏[春花](docs/preview/spring.jpg)、[夏柳](docs/preview/summer.jpg)、[秋枫](docs/preview/autumn.jpg)和[冬雪](docs/preview/courtyard.jpg)。点朱印或旁边的地标，就能看见它在下一页化为粒子画。滚动鼠标、向上轻扫或按 Page Down 即可进入栏目。按 Esc 可回到画前。
 
-把鼠标移到泛着微光的位置就能看见地名，点击进入。触屏上轻点一次看名称，再点一次进入。点湖面打开[临水选文](docs/preview/pond.jpg)，按分类和篇名找文章。
+| [月门 · 近况](docs/preview/gate.jpg) | [藏书楼 · 博客](docs/preview/library.jpg) | [垂柳 · 造物录](docs/preview/making.jpg) |
+| :---: | :---: | :---: |
+| ![月门](docs/preview/gate.jpg) | ![藏书楼](docs/preview/library.jpg) | ![垂柳](docs/preview/making.jpg) |
+| [湖石 · 语义花园](docs/preview/rocks.jpg) | [水亭 · 会客间](docs/preview/pavilion.jpg) | [石桥 · 友链](docs/preview/bridge.jpg) |
+| ![湖石](docs/preview/rocks.jpg) | ![水亭](docs/preview/pavilion.jpg) | ![石桥](docs/preview/bridge.jpg) |
+| [松庐 · 居士自序](docs/preview/hut.jpg) | [乌篷船 · 别苑杂务](docs/preview/boat.jpg) | [荷塘 · 临水选文](docs/preview/lotus.jpg) |
+| ![松庐](docs/preview/hut.jpg) | ![乌篷船](docs/preview/boat.jpg) | ![荷塘](docs/preview/lotus.jpg) |
 
-点[湖边的柳树](docs/preview/willow-entry.jpg)进入造物录。移动鼠标拨开柳枝上的粒子，滚动滚轮或向上轻扫，粒子会在眼前散开，再聚成项目封面和标题。点「回到柳下」可回到柳树前。
+[临水选文](docs/preview/pond.jpg)支持按分类与篇名筛选。点[湖边的造物树](docs/preview/willow-entry.jpg)进入造物录，墨点会聚成真实的项目封面和标题。无法使用 WebGL 时，粒子画由 Canvas 2D 绘制，语义花园提供[可搜索的二维地图](docs/preview/semantic.jpg)。
 
-![造物录的粒子垂柳](docs/preview/making.jpg)
-
-[手机上的庭院](docs/preview/courtyard-mobile.jpg) · [苑中近况](docs/preview/light.jpg) · [夜间阅读主题](docs/preview/dark.jpg) · [文章阅读与目录](docs/preview/reading.jpg) · [别苑画廊](docs/preview/gallery.jpg)
+[苑中近况](docs/preview/light.jpg) · [夜间主题](docs/preview/dark.jpg) · [文章阅读与目录](docs/preview/reading.jpg) · [别苑画廊](docs/preview/gallery.jpg)
 
 <details>
-<summary>手机上的苑中近况</summary>
+<summary>手机上的居士自序与语义花园</summary>
 
 <p align="center">
-  <img src="docs/preview/mobile-light.jpg" alt="手机端日间近况" width="42%">
-  <img src="docs/preview/mobile-dark.jpg" alt="手机端夜间近况" width="42%">
+  <img src="docs/preview/hut-mobile.jpg" alt="手机端松庐" width="42%">
+  <img src="docs/preview/semantic-mobile.jpg" alt="手机端语义花园" width="42%">
 </p>
 
 </details>

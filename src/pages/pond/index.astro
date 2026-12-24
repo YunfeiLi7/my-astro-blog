@@ -1,0 +1,11 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import GardenPond from "@/components/GardenPond.astro";
+import { getAllPosts, sortPostsByDate } from "@/utils/blogUtils";
+
+const posts = sortPostsByDate(await getAllPosts());
+---
+
+<BaseLayout title="临水选文" description="按分类、篇名和日期找一篇文章。">
+  <GardenPond posts={posts} />
+</BaseLayout>

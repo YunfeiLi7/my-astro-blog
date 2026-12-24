@@ -4,11 +4,11 @@ import type { CollectionEntry } from "astro:content";
 
 interface Props { posts: CollectionEntry<"blog">[]; work?: CollectionEntry<"blog"> }
 const { posts, work } = Astro.props;
-const books = posts.map(({ id, data }) => ({ id, title: data.title }));
+const books = posts.map(({ id, data }) => ({ id, title: data.title, href: `/blog/${id}/`, date: data.pubDate.toISOString().slice(0, 10), image: "" }));
 ---
 <reading-trail data-books={JSON.stringify(books)}>
   <button class="trail-toggle" type="button" popovertarget="garden-trail" title="阅读足迹" aria-label="阅读足迹、新文和荐文">
-    <Icon name="lucide:book-marked" width={18} height={18} />
+    阅读足迹 <Icon name="lucide:book-marked" width={18} height={18} />
   </button>
   <div id="garden-trail" popover="auto">
     <header>
@@ -38,7 +38,7 @@ const books = posts.map(({ id, data }) => ({ id, title: data.title }));
   import { editTrail, paused, visits } from "./trail";
   class ReadingTrail extends HTMLElement {
     connectedCallback() {
-      const books: { id: string; title: string }[] = JSON.parse(this.dataset.books!);
+      const books: (Entry & { id: string })[] = JSON.parse(this.dataset.books!);
       const titles = new Map(books.map(b => [b.id, b.title]));
       const list = this.querySelector("ol")!;
       const message = this.querySelector("p")!;
@@ -65,9 +65,8 @@ const books = posts.map(({ id, data }) => ({ id, title: data.title }));
       panel.ontoggle = () => {
         if (!panel.matches(":popover-open")) return;
         render();
-        const pond = this.closest(".garden")?.querySelector<HTMLElement>(".pond[data-scenes]");
-        if (pond) {
-          const scenes: Entry[] = JSON.parse(pond.dataset.scenes!);
+        if (books.length) {
+          const scenes = books;
           const daily = this.querySelector<HTMLAnchorElement>("[data-daily]")!;
           const { index, label } = pickScene(scenes, new Date());
           daily.href = scenes[index].href;
@@ -109,9 +108,7 @@ const books = posts.map(({ id, data }) => ({ id, title: data.title }));
   header { display: flex; justify-content: space-between; align-items: center; margin-bottom: .45rem; }
   header strong { font-size: 1.12rem; letter-spacing: .15em; }
   header button { display: grid; place-items: center; width: 36px; height: 36px; font-size: 1.2rem; }
-  @media (max-width: 480px) {
-    #garden-trail[popover] { inset: auto 3vw 1rem auto; max-height: calc(100dvh - 2rem); }
-  }
+
   .trail-toggle, #garden-trail {
     background: var(--paper);
     color: var(--ink);
@@ -119,11 +116,11 @@ const books = posts.map(({ id, data }) => ({ id, title: data.title }));
     font: inherit;
     font-size: .875rem;
   }
-  .trail-toggle { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; }
+  .trail-toggle { height: 42px; display: flex; align-items: center; gap: .55rem; border: 0; background: transparent; font-size: inherit; }
   #garden-trail {
     position: fixed;
     margin: 0;
-    inset: 5rem max(3vw, (100vw - 143svh) / 2) auto auto;
+    inset: auto max(3vw, (100vw - 150svh) / 2) 4rem auto;
     width: min(94vw, 22rem);
     max-height: calc(100dvh - 6rem);
     overflow-y: auto;

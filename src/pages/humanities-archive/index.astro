@@ -1,5 +1,5 @@
 ---
-// 这是一个完全独立的 Astro 页面，摆脱了博客排版的干扰
+import BaseLayout from "@/layouts/BaseLayout.astro";
 import DossierArchive from "@/components/DossierArchive.jsx";
 
 // 将问卷数组提取到顶部，完美解决 ts(2322) never[] 推断报错
@@ -20,14 +20,8 @@ const questionsList = [
 ];
 ---
 
-<!doctype html>
-<html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>人文十问</title>
-  </head>
-  <body class="bg-[#fcfaf2] min-h-screen relative overflow-x-hidden font-sans">
+<BaseLayout title="人文十问" immersive hideNavigation bgImage="" bgImageLight="">
+  <div slot="fullscreen" class="bg-[#fcfaf2] min-h-screen relative overflow-x-hidden font-sans">
     
     {/* 背景层：文学相关小图标水印 (羽毛笔、书本、墨水瓶、怀表) */}
     <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden text-black/[0.03]">
@@ -86,5 +80,5 @@ const questionsList = [
         questions={questionsList as any} 
       />
     </div>
-  </body>
-</html>
+  </div>
+</BaseLayout>

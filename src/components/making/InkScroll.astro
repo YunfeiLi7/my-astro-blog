@@ -1,51 +1,66 @@
 ---
 import { Icon } from "astro-icon/components";
 import ThemeToggle from "../widgets/ThemeToggle.astro";
+
+interface Props {
+  title: string;
+  description: string;
+  subject: string;
+}
+
+const { title, description, subject } = Astro.props;
 ---
 
-<willow-scroll data-pagefind-ignore>
+<ink-scroll data-subject={subject} data-pagefind-ignore role="region" aria-label={title}>
   <div class="margin">
     <a href="/"><Icon name="lucide:arrow-left" />返回庭院</a>
     <ThemeToggle />
   </div>
   <div class="painting">
     <div class="art">
-      <div class="title">造物录<span aria-hidden="true">含知</span></div>
+      <div class="inscription" style={`--letters:${Array.from(title).length}`}>
+        <div class="title">{title}<span aria-hidden="true">含知</span></div>
+        <p>{description}</p>
+      </div>
     </div>
     <div class="field"></div>
   </div>
   <canvas aria-hidden="true"></canvas>
-  <a class="enter" href="#experiments">
-    浏览目录 <Icon name="lucide:arrow-down" />
+  <a class="enter" href="#ink-content">
+    {subject === "willow" ? "浏览目录" : "进入" + title} <Icon name="lucide:arrow-down" />
   </a>
-</willow-scroll>
+</ink-scroll>
+<button type="button" class="replay" data-ink-default hidden title="重看题图" aria-label="重看题图">
+  <Icon name="lucide:rotate-ccw" aria-hidden="true" />
+</button>
 
 <style>
   /* Leave room for the catalogue scrollbar while measuring the hidden grid.
      The paper colour continues through that gutter on desktop browsers. */
-  :global(html:has(willow-scroll[data-view])) {
+  :global(html:has(ink-scroll[data-view])) {
     scrollbar-gutter: stable;
     background-color: oklch(var(--b1));
   }
-  :global(html:has(willow-scroll:is([data-view="cover"], [data-view="flying"]))) {
+  :global(html:has(ink-scroll:is([data-view="cover"], [data-view="flying"]))) {
     overflow: hidden;
     overscroll-behavior: none;
   }
 
-  willow-scroll:not([data-view]), willow-scroll[data-view="collection"] {
+  ink-scroll:not([data-view]), ink-scroll[data-view="collection"] {
     visibility: hidden;
     pointer-events: none;
   }
   @media (scripting: enabled) {
-    :global(html:not(:has(:target))) willow-scroll:not([data-view]) {
+    :global(html:not(:has(:target))) ink-scroll:not([data-view]) {
       visibility: visible;
+      pointer-events: auto;
     }
   }
 
-  willow-scroll {
+  ink-scroll {
     position: fixed;
     inset: 0;
-    z-index: 65;
+    z-index: 100;
     display: grid;
     place-items: center;
     isolation: isolate;
@@ -63,7 +78,7 @@ import ThemeToggle from "../widgets/ThemeToggle.astro";
     height: 100%;
     pointer-events: none;
   }
-  .title, .margin, .enter { opacity: var(--caption, 1); }
+  .inscription, .margin, .enter { opacity: var(--caption, 1); }
   .margin, .enter { z-index: 1; }
   .art { transform-origin: var(--focus, center); scale: var(--zoom, 1); }
 
@@ -94,13 +109,28 @@ import ThemeToggle from "../widgets/ThemeToggle.astro";
     z-index: -1;
   }
 
-  .title {
+  .inscription {
     position: absolute;
-    inset: 46% auto auto 5%;
+    inset: 46% auto auto 1.8%;
     transform: translateY(-50%);
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: min(1.4vw, 1.9svh);
+    white-space: nowrap;
+  }
+
+  .inscription p {
     writing-mode: vertical-rl;
-    letter-spacing: 0.12em;
-    font: min(7.4vw, 9.4svh)/1 var(--font-brush);
+    color: var(--muted);
+    letter-spacing: .2em;
+    font: clamp(.82rem, min(1.38vw, 2.3svh), 1.35rem) var(--font-heading);
+  }
+
+  .title {
+    writing-mode: vertical-rl;
+    letter-spacing: .12em;
+    font: min(7.4vw, 9.4svh, calc(53svh / var(--letters)))/1 var(--font-brush);
   }
 
   .title span {
@@ -131,24 +161,51 @@ import ThemeToggle from "../widgets/ThemeToggle.astro";
   .enter :global(svg) { transition: transform 250ms ease; }
   .enter:hover :global(svg) { transform: translateY(4px); }
 
+  .replay {
+    position: fixed;
+    left: .65rem;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    z-index: 38;
+    width: 2.75rem;
+    height: 2.75rem;
+    color: oklch(var(--p));
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    background: oklch(var(--b1) / .94);
+  }
+  .replay :global(svg) { margin-inline: auto; font-size: 1.1rem; }
+  .replay:hover { color: oklch(var(--s)); }
+  :global(body:has(.dog-map-page)) .replay { left: 6rem; }
+
   @media (max-aspect-ratio: 1/1) {
-    .painting { width: 100%; aspect-ratio: auto; height: min(111vw, 77svh); }
-    .title {
+    .painting { width: 100%; aspect-ratio: auto; height: min(119vw, 75svh); }
+    .inscription {
       inset: 0 auto auto 50%;
       transform: translateX(-50%);
+      flex-direction: column;
+      gap: min(3vw, 2svh);
+    }
+    .inscription p {
       writing-mode: horizontal-tb;
-      white-space: nowrap;
-      font-size: min(14vw, 8svh);
+      font-size: min(4.1vw, 2.2svh);
+      letter-spacing: .13em;
+    }
+    .title {
+      writing-mode: horizontal-tb;
+      font-size: min(14vw, 7.6svh, calc(74vw / var(--letters)));
     }
     .title span { writing-mode: vertical-rl; margin: 0 0 0 0.4em; }
     .field {
-      width: min(111vw, 85svh);
+      width: min(111vw, 82svh);
       height: auto;
       aspect-ratio: 1000 / 760;
       right: 50%;
       transform: translateX(50%);
       bottom: 0;
     }
+  }
+  @media (max-width: 900px) {
+    :global(body:has(.dog-map-page)) .replay { left: .65rem; }
   }
 </style>
 
@@ -157,13 +214,14 @@ import ThemeToggle from "../widgets/ThemeToggle.astro";
   import { passage } from "./passage";
   import { getConditions } from "../world/xuzhou";
 
-  class WillowScroll extends HTMLElement {
+  class InkScroll extends HTMLElement {
     stop?: () => void;
 
     connectedCallback() {
       const canvas = this.querySelector("canvas")!;
       const drawing = this.querySelector<HTMLElement>(".field")!;
-      const ink = createInk(canvas);
+      let ink: Awaited<ReturnType<typeof createInk>> | undefined;
+      let loading = false, impatient = false;
       const controller = new AbortController();
       const { signal } = controller;
       const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -188,6 +246,28 @@ import ThemeToggle from "../widgets/ThemeToggle.astro";
         request = 0;
         if (document.hidden || travel.view === "collection") { prepared = false; return; }
         const flying = travel.view === "flying";
+        if (!ink) {
+          if (flying && !impatient) {
+            impatient = true;
+            // Do not block access to the chapter when its painting loads slowly.
+            window.setTimeout(() => {
+              impatient = false;
+              if (!ink && !signal.aborted && travel.view === "flying") travel.finish();
+            }, 650);
+          }
+          if (!loading) {
+            loading = true;
+            createInk(canvas, this.dataset.subject!, signal).then(renderer => {
+              ink = renderer;
+              schedule();
+            }).catch(() => {
+              if (signal.aborted) return;
+              travel.dismiss();
+              this.stop?.();
+            });
+          }
+          return;
+        }
         if (flying && !prepared) {
           try { ink.prepare(field); }
           catch { travel.finish(); return; }
@@ -238,9 +318,6 @@ import ThemeToggle from "../widgets/ThemeToggle.astro";
       measure();
       const theme = new MutationObserver(() => { prepared = false; schedule(); });
       theme.observe(document.documentElement, { attributeFilter: ["data-theme-type"] });
-      for (const image of document.querySelectorAll("#experiments img")) {
-        image.addEventListener("load", () => { prepared = false; }, { signal, once: true });
-      }
       reduced.addEventListener("change", schedule, { signal });
       document.addEventListener("visibilitychange", schedule, { signal });
       this.addEventListener("pointermove", event => {
@@ -260,11 +337,11 @@ import ThemeToggle from "../widgets/ThemeToggle.astro";
         resize.disconnect();
         theme.disconnect();
         cancelAnimationFrame(request);
-        ink.dispose();
+        ink?.dispose();
       };
     }
 
     disconnectedCallback() { this.stop?.(); }
   }
-  customElements.define("willow-scroll", WillowScroll);
+  customElements.define("ink-scroll", InkScroll);
 </script>

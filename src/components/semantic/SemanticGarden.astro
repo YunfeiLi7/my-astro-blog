@@ -1,0 +1,281 @@
+---
+import { Icon } from "astro-icon/components";
+import dayjs from "@utils/dayjs";
+import { getAllPosts, sortPostsByDate } from "@/utils/blogUtils";
+
+interface Props { immersive?: boolean }
+const { immersive = false } = Astro.props;
+const posts = sortPostsByDate(await getAllPosts())
+  .filter(post => !post.data.draft)
+  .map(({ id, data }) => ({
+    id, title: data.title, date: dayjs(data.pubDate).format("YYYY.MM.DD"),
+    categories: data.categories?.length ? data.categories : ["未分类"],
+    tags: data.tags ?? [], summary: data.description.slice(0, 120),
+  }));
+const categories = [...new Set(posts.flatMap(post => post.categories))];
+---
+
+<semantic-garden data-pagefind-ignore data-ink-interactive data-books={JSON.stringify(posts)}
+  class:list={{ immersive }} aria-label="寒柳别苑语义地图">
+  <div class="map-tools">
+    <div role="group" aria-label="选择地图范围">
+      <button type="button" class="garden-view" data-scope="full" aria-pressed="true">完整花园</button>
+      <button type="button" class="garden-view" data-scope="engineering" aria-pressed="false">工程花园</button>
+    </div>
+    <button type="button" class="mode" hidden></button>
+    <label>
+      <Icon name="lucide:search" />
+      <input type="search" aria-label="搜索文章或标签" placeholder="查找篇名或标签" />
+    </label>
+  </div>
+  <section class="plane" aria-label="二维语义图" hidden>
+    <div class="plot">
+      <div class="legend" role="group" aria-label="按文章分类筛选">
+        <button type="button" data-category="" aria-pressed="true">全部</button>
+        {categories.map(category => (
+          <button type="button" data-category={category} aria-pressed="false">
+            <i aria-hidden="true"></i>{category}
+          </button>
+        ))}
+      </div>
+      <div class="field">
+        <svg class="graph" role="group" aria-label="文章与它的语义近邻"></svg>
+        <div class="empty" hidden>
+          <p>没有找到相符的文章</p>
+          <button type="button">清除筛选</button>
+        </div>
+      </div>
+      <div class="caption">
+        <output></output>
+        <span>点选圆点或篇名即可阅读</span>
+      </div>
+    </div>
+    <aside aria-label="文章目录">
+      <div class="selection">
+        <div><em></em><time></time></div>
+        <a data-astro-prefetch="false"><strong></strong><Icon name="lucide:arrow-up-right" /></a>
+        <p></p>
+      </div>
+      <ol></ol>
+      <a class="archive" href="/blog/">翻阅全部文章 <Icon name="lucide:arrow-right" /></a>
+    </aside>
+  </section>
+  <div class="embed" hidden></div>
+  <div class="waiting" role="status">
+    <span>正在展开花园…</span>
+    <a href="/blog/">翻阅全部文章</a>
+  </div>
+</semantic-garden>
+
+<script>
+  import { mountGarden } from "./garden";
+
+  document.addEventListener("astro:page-load", () => {
+    const root = document.querySelector<HTMLElement>("semantic-garden");
+    if (!root) return;
+    const controller = new AbortController();
+    const ink = document.querySelector<HTMLElement>("ink-scroll");
+    let started = false;
+    function open() {
+      if (started || !root) return;
+      started = true;
+      mountGarden(root, controller.signal);
+    }
+    if (!ink || ink.dataset.view === "collection") open();
+    else document.addEventListener("ink:view", event => {
+      if ((event as CustomEvent).detail.view === "collection") open();
+    }, { signal: controller.signal });
+    document.addEventListener("astro:before-swap", () => controller.abort(), { once: true });
+  });
+</script>
+
+<style>
+  semantic-garden {
+    --paper: oklch(var(--b1));
+    --ink: oklch(var(--bc));
+    --vermilion: #a33f2c;
+    --indigo: #416378;
+    --pine: #406858;
+    --ochre: #866023;
+    --plum: #78536b;
+    container-type: inline-size;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--paper);
+    color: var(--ink);
+    height: clamp(38rem, 76svh, 50rem);
+  }
+  semantic-garden.immersive { height: 100%; }
+  semantic-garden:not(.immersive) { border: 1px solid var(--rule); border-radius: .3rem; }
+  :global(html[data-theme-type="dark"]) semantic-garden {
+    --vermilion: #f4a18c;
+    --indigo: #a5cce4;
+    --pine: #a6cbb5;
+    --ochre: #e6c088;
+    --plum: #d7b1c8;
+  }
+  semantic-garden :global([data-category="读作品"]) { --accent: var(--vermilion); }
+  semantic-garden :global([data-category="看人间"]) { --accent: var(--plum); }
+  semantic-garden :global([data-category="解问题"]) { --accent: var(--indigo); }
+  semantic-garden :global([data-category="做东西"]) { --accent: var(--pine); }
+  semantic-garden :global([data-category="过日子"]) { --accent: var(--ochre); }
+  semantic-garden [hidden] { display: none !important; }
+  button, a { color: inherit; }
+  button { min-height: 2.5rem; white-space: nowrap; }
+  .map-tools, .map-tools [role="group"], label, .legend, .legend button, .caption,
+  .archive, .selection a, .selection > div { display: flex; align-items: center; }
+  .map-tools {
+    border-bottom: 1px solid var(--rule);
+    padding: .65rem clamp(1rem, 3cqw, 2.75rem);
+    gap: 1.5rem;
+  }
+  .map-tools [role="group"] { gap: 1.3rem; }
+  .garden-view {
+    font: 400 1.14rem var(--font-heading);
+    letter-spacing: .1em;
+    border-bottom: 2px solid transparent;
+  }
+  .garden-view[aria-pressed="true"] { color: var(--vermilion); border-color: currentColor; }
+  .mode { margin-left: auto; font-size: .9rem; color: var(--muted); }
+  label {
+    margin-left: auto;
+    color: var(--muted);
+    border: 1px solid var(--rule);
+    border-radius: .25rem;
+    padding: .46rem .75rem;
+    gap: .5rem;
+  }
+  input { min-width: 0; width: 12rem; background: transparent; outline: none; color: var(--ink); }
+  label:focus-within { border-color: var(--vermilion); }
+  .plane {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) clamp(17rem, 26cqw, 22rem);
+    min-height: 0;
+  }
+  .embed { flex: 1; min-height: 0; }
+  .embed :global(iframe) { width: 100%; height: 100%; border: none; display: block; }
+  .waiting, .empty {
+    display: grid;
+    place-content: center;
+    text-align: center;
+    gap: .75rem;
+    color: var(--muted);
+  }
+  .waiting {
+    position: absolute;
+    inset: 4rem 0 0;
+    background: var(--paper);
+  }
+  .empty { position: absolute; inset: 0; }
+  .waiting a, .empty button { color: var(--vermilion); text-decoration: underline; text-underline-offset: .22em; }
+  .plot {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: radial-gradient(ellipse at 44% 43%, var(--paper) 26%, oklch(var(--bc) / .04));
+  }
+  .legend {
+    padding: .6rem clamp(.75rem, 3cqw, 2.75rem) 0;
+    gap: .3rem 1.35rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .legend button { gap: .4rem; font-size: .94rem; color: var(--muted); }
+  i {
+    width: .66em;
+    height: .66em;
+    background: var(--accent, var(--ink));
+    border-radius: 55% 45% 60% 44%;
+  }
+  .legend [aria-pressed=true] { color: var(--accent, var(--ink)); text-decoration: underline; text-underline-offset: .36em; }
+  .field { flex: 1; position: relative; min-height: 0; }
+  .graph { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .graph :global(.orbit) { fill: none; stroke: var(--rule); opacity: .56; }
+  .graph :global(.edge) { stroke: var(--ink); stroke-opacity: .18; pointer-events: none; }
+  .graph :global(.edge.accent) { stroke: var(--vermilion); stroke-opacity: .72; stroke-width: 1.5; }
+  .graph :global(.node) { color: var(--accent, var(--ink)); cursor: pointer; }
+  .graph :global(.node .wash) { fill: currentColor; opacity: .14; }
+  .graph :global(.node .dot) { fill: currentColor; stroke: var(--paper); stroke-width: 1; }
+  .graph :global(.node:is(:focus-visible, .accent) .wash) { opacity: .38; stroke: currentColor; stroke-width: 2; }
+  .graph :global(text) {
+    fill: var(--ink);
+    paint-order: stroke;
+    stroke: var(--paper);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+    font-family: var(--font-heading);
+  }
+  .graph :global(.node.accent text) { fill: var(--vermilion); }
+  .caption {
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: .84rem;
+    padding: .75rem clamp(.75rem, 2cqw, 2rem);
+  }
+  aside {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    padding-inline: 1.45rem;
+    border-left: 1px solid var(--rule);
+  }
+  /* Keep the article list in place when hovering a longer title. */
+  .selection { flex: 0 0 16.25rem; border-bottom: 1px solid var(--rule); padding-block: 1.3rem; }
+  .selection > div { gap: .85rem; }
+  em { color: var(--accent, var(--ink)); font-style: normal; }
+  time { font: .76rem var(--font-mono); color: var(--muted); }
+  .selection a { justify-content: space-between; gap: .6rem; margin-top: .65rem; }
+  .selection a svg, .archive svg { flex: none; }
+  strong { font-size: 1.22rem; line-height: 1.5; font-weight: 400; }
+  strong, .selection p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  .selection p { margin-top: .65rem; color: var(--muted); font-size: .94rem; line-height: 1.8; }
+  ol { flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+  ol :global(a) {
+    display: block;
+    padding: .72rem .3rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .96rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  ol :global(a::before) { content: "●"; font-size: .6rem; margin-right: .72rem; color: var(--accent); }
+  ol :global(a.accent), ol :global(a:hover), .legend button:hover, .map-tools button:hover,
+  .selection a:hover, .archive:hover { color: var(--vermilion); }
+  .archive { gap: .6rem; font-size: .94rem; min-height: 3.3rem; }
+  @container (max-width: 43rem) {
+    .map-tools { flex-wrap: wrap; gap: .35rem 1rem; }
+    .map-tools [role="group"] { gap: .9rem; }
+    .garden-view { font-size: 1rem; }
+    label { width: 100%; }
+    input { width: 100%; }
+    .plane { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) clamp(9rem, 29%, 12rem); }
+    .legend { gap: 0 .7rem; padding: 0 .6rem; }
+    .legend button { gap: .28rem; font-size: .84rem; }
+    .caption { padding-block: .4rem; font-size: .78rem; }
+    aside { padding-inline: 1rem; border-left: 0; border-top: 1px solid var(--rule); }
+    .selection { flex-basis: 5.8rem; padding-block: .6rem; }
+    .selection > div { font-size: .85rem; }
+    .selection p, .archive { display: none; }
+    .selection a { margin-top: .2rem; }
+    strong { font-size: 1rem; -webkit-line-clamp: 2; }
+    ol :global(a) { font-size: .9rem; padding-block: .62rem; }
+  }
+  @container (max-width: 23.25rem) {
+    .legend { display: grid; grid-template-columns: repeat(3, 1fr); justify-items: center; }
+    .legend button { min-height: 2.25rem; }
+    .caption span { display: none; }
+  }
+</style>

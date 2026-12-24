@@ -3,7 +3,7 @@ export type Landing = {
   colors: Uint8Array;
 };
 
-// Paint only the visible ink. The article grid remains in its live layout
+// Paint only the visible ink. The chapter remains in its live layout
 // behind the cover, so the same measurements work after wrapping or a resize.
 export function sampleCatalogue(viewport: DOMRect, count: number): Landing {
   const surface = document.createElement("canvas");
@@ -13,28 +13,43 @@ export function sampleCatalogue(viewport: DOMRect, count: number): Landing {
   const ctx = surface.getContext("2d", { willReadFrequently: true })!;
   ctx.scale(ratio, ratio);
   ctx.translate(-viewport.left, -viewport.top);
-  const visible = (b: DOMRect) => b.height > 0 && b.bottom > viewport.top && b.top < viewport.bottom;
-  for (const image of document.querySelectorAll<HTMLImageElement>("#experiments .product-card img")) {
+  const visible = (b: DOMRect) => b.width > 0 && b.height > 0 && b.bottom > viewport.top
+    && b.top < viewport.bottom && b.right > 0 && b.left < viewport.width;
+  const content = document.querySelector("#ink-content > main") ?? document.querySelector("#ink-content")!;
+  for (const image of content.querySelectorAll("img")) {
     const b = image.getBoundingClientRect();
     if (!visible(b) || !image.naturalWidth || !image.naturalHeight) continue;
     if (new URL(image.currentSrc || image.src).origin !== location.origin) continue;
-    // ProductCard uses a centred object-fit: cover thumbnail.
+    const style = getComputedStyle(image);
+    if (style.visibility === "hidden" || style.opacity === "0") continue;
+    const cover = style.objectFit === "cover";
     const zoom = Math.max(b.width / image.naturalWidth, b.height / image.naturalHeight);
-    const w = b.width / zoom, h = b.height / zoom;
-    ctx.drawImage(image, (image.naturalWidth - w) / 2, (image.naturalHeight - h) / 2,
-      w, h, b.left, b.top, b.width, b.height);
+    const w = cover ? b.width / zoom : image.naturalWidth;
+    const h = cover ? b.height / zoom : image.naturalHeight;
+    ctx.save();
+    const radius = style.borderRadius.includes("%") ? b.width / 2 : parseFloat(style.borderRadius);
+    if (radius && ctx.roundRect) {
+      ctx.beginPath();
+      ctx.roundRect(b.left, b.top, b.width, b.height, radius);
+      ctx.clip();
+    }
+    ctx.drawImage(image, (image.naturalWidth - w) / 2, (image.naturalHeight - h) / 2, w, h, b.left, b.top, b.width, b.height);
+    ctx.restore();
   }
 
   // A range supplies the actual position of every glyph on multibyte,
   // multiline titles. No duplicate strings or hand-set line breaks.
   ctx.textBaseline = "middle";
   const range = document.createRange();
-  const textRows = new Uint8Array(height);
-  for (const label of document.querySelectorAll("#experiments :is(h1,h2,.product-card .text-secondary,.font-mono)")) {
+  // A slightly translucent text layer distinguishes ink from photographs,
+  // even in a row where a heading sits directly beside its cover.
+  ctx.globalAlpha = 0.96;
+  const labels = "h1,h2,h3,.product-card .text-secondary,#pond-books strong,.font-mono,.rubric,.post-title,.archive-title,.tags-content";
+  for (const label of content.querySelectorAll(labels)) {
     const rect = label.getBoundingClientRect();
     if (!visible(rect)) continue;
-    textRows.fill(1, Math.max(0, Math.floor(rect.top * ratio)), Math.ceil(rect.bottom * ratio));
     const style = getComputedStyle(label);
+    if (style.visibility === "hidden" || style.opacity === "0") continue;
     ctx.font = [style.fontWeight, style.fontSize, style.fontFamily].join(" ");
     ctx.fillStyle = style.color;
     const text = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
@@ -58,8 +73,15 @@ export function sampleCatalogue(viewport: DOMRect, count: number): Landing {
   let photos = 0, glyphs = 0;
   for (let i = 0; i < occupied.length; i++) {
     if (pixels[i * 4 + 3] < 64) continue;
-    if (textRows[Math.floor(i / width)]) occupied[occupied.length - ++glyphs] = i;
+    if (pixels[i * 4 + 3] < 250) occupied[occupied.length - ++glyphs] = i;
     else occupied[photos++] = i;
+  }
+  // A remote map or a client-rendered archive may not have drawn anything
+  // yet. Let the ink recede into the centre instead of cutting the flight.
+  if (!photos && !glyphs) {
+    const center = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) center[3*i] = center[3*i + 1] = 0.5;
+    return { positions: center, colors: new Uint8Array(count * 4) };
   }
   const textShare = photos ? Math.min(0.24, glyphs / count) : 1;
   const diameter = (size: number, share: number) => Math.min(5.6,

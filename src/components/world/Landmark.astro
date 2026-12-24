@@ -1,123 +1,66 @@
 ---
-interface Props {
-  label: string;
-  box: number[];
-  path: string;
-  href?: string;
-  hit?: string;
-  delay?: number;
-  left?: number;
-  top?: number;
-  scenes?: string;
-}
+import type { places } from "./places";
 
-const { label, href, box, path, hit, delay = 0, left = 50, top = 35, scenes } = Astro.props;
-const [x, y, width, height] = box;
-const Tag = href ? "a" : "button";
-const attrs = href ? { href } : {
-  type: "button" as const, "aria-haspopup": "dialog" as const, "aria-controls": "pond-books", "data-scenes": scenes,
-};
+type Props = typeof places[number];
+const { href, title, mark, subject, hit, x, y, description } = Astro.props;
 ---
-
-<Tag
-  {...attrs}
-  class={href ? "room" : "pond"}
-  aria-label={label}
+<a
+  class="room"
+  href={href}
+  data-subject={subject}
+  aria-label={mark === title ? title : mark + " · " + title}
+  aria-description={description}
   data-astro-prefetch="false"
-  style={`left:${100*x/1223}%;top:${100*y/800}%;width:${100*width/1223}%;height:${100*height/800}%;--delay:-${delay}s`}
 >
-  <svg aria-hidden="true" viewBox={box.join(" ")} preserveAspectRatio="none">
-    <path class="hit" d={hit ?? path} />
-    <g class="light">
-      <path class="shade" d={path} />
-      <path class="rim" d={path} />
-      <path class="gleam" d={path} pathLength="100" />
-    </g>
+  <svg viewBox="0 0 1536 1024" aria-hidden="true" preserveAspectRatio="none">
+    <path d={hit} />
   </svg>
-  <span style={`left:${left}%;top:${top}%`}>{label}</span>
-  <slot />
-</Tag>
+  <span class="seal" style={`left:${100*x/1536}%;top:${100*y/1024}%`}>
+    {mark}
+    <slot />
+  </span>
+</a>
 
 <style>
-  .room, .pond {
+  .room, svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .room { outline: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  path { fill: transparent; pointer-events: fill; cursor: pointer; }
+  .seal {
     position: absolute;
-    padding: 0;
-    background: none;
-    border: none;
-    outline: none;
-    text-decoration: none;
-    pointer-events: none;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-  }
-  svg {
+    z-index: 1;
     display: block;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-    fill: none;
-    stroke-linejoin: round;
-    stroke-linecap: round;
-  }
-  path { vector-effect: non-scaling-stroke; }
-  .hit { fill: transparent; pointer-events: fill; cursor: pointer; }
-  .light { animation: breathe 4.8s ease-in-out var(--delay) infinite; }
-  .shade { stroke: #98592085; stroke-width: 3.4px; }
-  .rim { stroke: #ffdf90; stroke-width: 1.7px; }
-  .gleam {
-    stroke: #fff8d4;
-    stroke-width: 2.2px;
-    stroke-dasharray: 9 91;
-    animation: travel 7.8s linear var(--delay) infinite;
-  }
-  :global(.world[data-light="night"]) .shade { stroke: #ffad324a; stroke-width: 5px; }
-  @keyframes breathe {
-    0%, 100% { opacity: .20; }
-    52% { opacity: .89; }
-  }
-  @keyframes travel { to { stroke-dashoffset: -100; } }
-
-  span {
-    position: absolute;
-    z-index: 2;
-    opacity: 0;
-    transform: translate(-50%, -22%);
+    translate: -50% -50%;
+    writing-mode: vertical-rl;
     white-space: nowrap;
-    padding: .33em .82em;
-    font: 400 clamp(14px, 1.6cqw, 26px)/1.32 var(--font-heading);
-    letter-spacing: .1em;
-    color: var(--ink);
-    background: var(--paper);
-    border: 1px solid var(--line);
-    outline: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
-    outline-offset: -4px;
-    border-radius: 3px;
-    box-shadow: 0 3px 12px #21190f47;
-    transition: opacity .16s, transform .2s;
+    pointer-events: auto;
+    padding: .33em .19em .27em;
+    font: 400 clamp(14px, 1.76cqw, 35px)/1 var(--font-brush);
+    letter-spacing: .06em;
+    color: #fff8ea;
+    background-color: #9e281adc;
+    background-image: url("/world/ink/stone.svg");
+    border-radius: 10% 8% 12% 6% / 6% 4% 6% 4%;
+    box-shadow: inset 0 0 0 1px #8d2d1b, inset 0 0 0 2.3px #fff2dbbb, 0 0 0 1px #fdf3dfab;
+    rotate: -1.2deg;
+    cursor: pointer;
   }
-  :is(.room, .pond):is([data-lit], :focus-visible) .light {
-    animation: none;
-    opacity: 1;
-    filter: drop-shadow(0 0 4px #ffc44be6);
+  .room:nth-child(2n) .seal { rotate: 1deg; }
+  .room:nth-child(3n) .seal { rotate: -.4deg; }
+  .room:is(:hover,:focus-visible) .seal {
+    scale: 1.11;
+    background-color: #ac2416;
+    box-shadow: inset 0 0 0 1px #8d2d1b, inset 0 0 0 2.3px #fff2dbbb, 0 0 0 2px #fbf7ed;
+    z-index: 2;
   }
-  :is(.room, .pond):is([data-lit], :focus-visible) .rim {
-    stroke: #fff3b0;
-    stroke-width: 2.6px;
+  .room:focus-visible .seal { outline: 2px solid var(--ink); outline-offset: 4px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .seal { transition: scale 200ms, background-color 200ms; }
   }
-  :is(.room, .pond):is([data-lit], :focus-visible) span {
-    opacity: 1;
-    transform: translate(-50%, -50%);
-  }
-  [data-lit="hover"] span { pointer-events: auto; cursor: pointer; }
-  @container (max-width: 740px) {
-    .rim { stroke-width: 1.3px; }
-    .gleam { stroke-width: 1.5px; }
-    .shade { stroke-width: 2.6px; }
-    :is(.room, .pond):is([data-lit], :focus-visible) .rim { stroke-width: 1.8px; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .light { animation: none; opacity: .7; }
-    .gleam { display: none; }
-    span { transition: none; }
+  @container (max-width: 550px) {
+    .seal { padding: .23em .18em; letter-spacing: 0; }
+    .seal::after { content: ""; position: absolute; inset: -.24em -.67em; }
+    [data-subject="hut"] .seal { margin-left: 8%; margin-top: -5%; }
+    [data-subject="pavilion"] .seal { margin-left: -2%; margin-top: 1.8%; }
+    [data-subject="library"] .seal { margin-left: -4%; }
   }
 </style>

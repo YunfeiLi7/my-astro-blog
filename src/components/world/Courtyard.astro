@@ -1,57 +1,16 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import ReadingTrail from "@components/world/ReadingTrail.astro";
-import GardenAir from "@components/world/GardenAir.astro";
-import GardenClock from "@components/world/GardenClock.astro";
+import ReadingTrail from "./ReadingTrail.astro";
+import GardenClock from "./GardenClock.astro";
 import Landmark from "./Landmark.astro";
-import GardenPond from "@components/GardenPond.astro";
+import { places } from "./places";
 import { getAllPosts, sortPostsByDate } from "@/utils/blogUtils";
 
 const posts = sortPostsByDate((await getAllPosts()).filter(({ data }) => !data.draft));
 const latestWork = posts.find(({ data }) =>
   data.workSection === "experiment" || (data.workSection === "case-study" && data.project)
 );
-
-// Bounds and contours share the native 1223 × 800 coordinates of the scroll.
-// Where a contour is open, a separate hit path includes the space between the strokes.
-const rooms = [
-  {
-    label: "近况", href: "/home/", box: [225, 545, 133, 166], delay: 1.4,
-    path: "M224 577 Q240 580 253 546 Q254 557 318 565 Q335 569 337 558 Q338 579 357 586 L337 603 L323 607 L323 696 L306 710 L223 687 L237 672 L237 594 Z",
-  },
-  {
-    label: "博客", href: "/blog/", box: [567, 122, 305, 208], top: 42, delay: 3.2,
-    path: "M586 179 Q611 181 626 122 Q627 136 644 137 L798 153 Q817 155 819 141 Q824 193 869 161 L850 219 Q840 232 826 233 L595 201 M844 228 L844 307 L851 312 L845 330 L638 307",
-    hit: "M574 184 Q612 181 626 122 L817 141 Q827 191 869 161 L845 225 L851 312 L845 330 L601 301 Z",
-  },
-  {
-    label: "造物录", href: "/chores/making/", box: [374, 121, 268, 266], left: 49, top: 49, delay: .45,
-    path: "M403 374 Q427 352 420 310 M376 315 Q379 255 413 248 Q416 204 437 192 Q440 155 483 135 Q493 131 500 147 Q535 112 565 134 Q578 142 589 169 M542 165 Q592 142 620 251 M554 232 C596 202 633 245 647 308 M577 271 Q614 271 635 364 M520 276 Q556 276 583 401 M488 287 Q470 304 497 373 M455 331 Q451 364 474 376 Q451 369 437 380",
-    hit: "M376 317 Q395 146 512 130 Q594 107 639 277 L645 364 L521 347 L475 373 L397 381 L422 309 Z",
-  },
-  {
-    label: "语义花园", href: "/chores/garden/", box: [153, 99, 239, 191], top: 58, delay: 2.1,
-    path: "M176 254 C152 225 185 188 196 215 Q203 231 190 245 M175 251 Q186 280 258 275 C282 236 335 220 396 243 M338 261 Q362 237 398 259 Q393 274 365 280 Q340 279 338 261",
-    hit: "M155 197 Q238 172 242 108 L354 100 L376 219 L406 246 L394 288 L162 286 Z",
-  },
-  {
-    label: "会客间", href: "/backyard/", box: [851, 400, 212, 177], top: 42, delay: 2.6,
-    path: "M852 427 Q871 456 930 412 L932 399 L939 413 Q986 436 998 431 Q1023 447 1026 431 L1021 446 Q1052 456 1062 440 Q1059 462 1038 475 L1038 525 L1049 533 L1040 553 L994 576 L855 522 L875 506 L875 457 Q855 451 852 427 Z",
-  },
-  {
-    label: "友链", href: "/friend/", box: [162, 612, 68, 104], top: 17, delay: 3.9,
-    path: "M184 645 L198 628 L218 633 L226 645 L221 645 L221 665 L210 670 L210 702 L200 704 L200 672 L189 669 L189 649 Z",
-    hit: "M162 612 H222 L232 635 L226 712 H162 Z",
-  },
-  {
-    label: "居士自序", href: "/about/", box: [953, 191, 165, 138], top: 38, delay: 1.8,
-    path: "M955 238 Q970 223 980 193 L990 198 L1106 212 L1117 210 L1114 305 L1092 319 L1012 314 L1002 329 L963 323 L965 243 Z",
-  },
-  {
-    label: "别苑杂务", href: "/chores/", box: [164, 415, 108, 103], delay: 3.6,
-    path: "M169 441 L188 421 L269 453 L262 460 L262 498 L238 514 L208 502 L206 491 L193 495 L178 487 L178 445 Z",
-  },
-];
+const seasons = { spring: "春", summer: "夏", autumn: "秋", winter: "冬" };
 ---
 
 <BaseLayout
@@ -69,20 +28,20 @@ const rooms = [
     <div class="garden">
       <header>
         <h1>寒柳别苑<small aria-hidden="true">含知</small></h1>
-        <div class="controls">
-          <ReadingTrail posts={posts} work={latestWork} />
-          <GardenClock />
+        <div class="seasons" role="group" aria-label="赏四时景">
+          {Object.entries(seasons).map(([season, name]) => (
+            <button type="button" data-season={season} aria-label={name + "景"} aria-pressed="false">{name}</button>
+          ))}
         </div>
       </header>
       <div class="scene">
         <div class="landscape">
-          <div class="paper" role="img" aria-label="临水书房与会客亭隔桥相望，垂柳立在池塘西岸。"></div>
-          <GardenAir />
+          <div class="paper" role="img" aria-label="山水庭院，柳下月门通往临水书楼，石桥与小亭隔水相望。"></div>
         </div>
         <nav aria-label="别苑地点">
-          {rooms.map(room => (
-            <Landmark {...room}>
-              {room.href === "/backyard/" && (
+          {places.map(place => (
+            <Landmark {...place}>
+              {place.subject === "pavilion" && (
                 <i class="lantern" data-last={process.env.GUESTBOOK_LATEST} hidden title="有新留言">
                   <b class="sr-only">有新留言</b>
                 </i>
@@ -90,12 +49,14 @@ const rooms = [
             </Landmark>
           ))}
         </nav>
-        <GardenPond posts={posts} />
       </div>
-      <div class="guide">
-        <button type="button" class="visit" hidden></button>
-        <p class="tap">轻点微光处，再点进入</p>
-        <p class="hover">移至微光处，点击进入</p>
+      <div class="margin">
+        <GardenClock />
+        <p class="caption">
+          <span class="default">点印入苑</span>
+          <span class="detail"></span>
+        </p>
+        <ReadingTrail posts={posts} work={latestWork} />
       </div>
     </div>
   </main>
@@ -103,61 +64,18 @@ const rooms = [
 
 <script>
   document.addEventListener("astro:page-load", () => {
-    const garden = document.querySelector<HTMLElement>(".garden");
+    const garden = document.querySelector<HTMLElement>(".world .garden");
     if (!garden) return;
-    const next = garden.querySelector<HTMLButtonElement>(".visit")!;
-    let selected: HTMLElement | null = null;
-    let touched: HTMLElement | null = null;
-    let touch = false;
-    const landmark = (target: EventTarget | null) =>
-      target instanceof Element ? target.closest<HTMLElement>(".room, .pond") : null;
-    const reveal = (spot: HTMLElement | null) => {
-      selected?.removeAttribute("data-lit");
-      selected = spot;
-      spot?.setAttribute("data-lit", touch ? "touch" : "hover");
-      next.hidden = !(touch && spot);
-      next.textContent = spot ? (spot.getAttribute("aria-label") ?? "") + "　→" : "";
-    };
-    garden.onpointerover = event => {
-      if (event.pointerType === "touch") return;
-      touch = false;
-      reveal(landmark(event.target));
-    };
-    garden.onpointerleave = event => {
-      if (event.pointerType !== "touch") reveal(null);
-    };
-    garden.onpointerdown = event => {
-      touch = event.pointerType === "touch";
-      // Mobile browsers expand links towards the finger. A tap on the
-      // bridge or in a gap between roofs should dismiss a previous selection.
-      touched = landmark(document.elementFromPoint(event.clientX, event.clientY));
-      if (!touched && event.target !== next) reveal(null);
-    };
-    // Keep native link and dialog activation for the mouse and keyboard.
-    // A first tap previews a place. A second tap or the large caption opens it.
-    garden.addEventListener("click", event => {
-      const spot = landmark(event.target);
-      if (!spot || !touch || !event.detail) return;
-      if (touched === spot && selected === spot) {
-        reveal(null);
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      reveal(touched);
-    }, true);
-    next.onclick = () => {
-      const destination = selected;
-      reveal(null);
-      destination?.click();
-    };
-    garden.onkeydown = event => {
-      if (event.key === "Escape" || event.key === "Tab") reveal(null);
-    };
-  });
-
-  document.addEventListener("astro:page-load", () => {
-    const lamp = document.querySelector<HTMLElement>(".lantern[data-last]");
+    const detail = garden.querySelector<HTMLElement>(".detail")!;
+    for (const room of garden.querySelectorAll<HTMLAnchorElement>(".room")) {
+      const describe = () => {
+        detail.textContent = room.getAttribute("aria-description") ?? "";
+      };
+      const clear = () => { detail.textContent = ""; };
+      room.onfocus = room.onpointerenter = describe;
+      room.onblur = room.onpointerleave = clear;
+    }
+    const lamp = garden.querySelector<HTMLElement>(".lantern[data-last]");
     if (!lamp) return;
     const latest = Date.parse(lamp.dataset.last!);
     let lastSeen = Date.now() - 7 * 86400000;
@@ -168,11 +86,10 @@ const rooms = [
 
 <style>
   .world {
-    --map-ratio: calc(1223 / 800);
-    --paper: #fbf5e5;
-    --ink: #27221d;
-    --seal: #9f2919;
-    --line: #86532685;
+    --paper: #f8f5ed;
+    --ink: #262623;
+    --seal: #9f3021;
+    --line: #473d303b;
     min-height: 100svh;
     display: grid;
     grid-template-columns: 100%;
@@ -180,127 +97,163 @@ const rooms = [
     color: var(--ink);
     background: var(--paper);
     font-family: var(--font-wenkai);
+    isolation: isolate;
   }
-  :global(html[data-theme-type="dark"]) .world:not([data-light]),
   .world[data-light="night"] {
-    --paper: #111a25;
-    --ink: #ffebc8;
-    --seal: #ffb365;
-    --line: #dcad6899;
+    --paper: #1b2328;
+    --ink: #ede9dd;
+    --line: #cfcbc660;
+    --seal: #eb9b85;
   }
-  .world[data-season="winter"][data-light="day"] { --paper: #f7f7f2; }
   .garden {
     position: relative;
-    width: min(100%, calc(100svh * var(--map-ratio)));
+    width: min(98%, calc(163svh - 86px));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 11%;
+    grid-template-rows: auto auto;
+    align-items: center;
     container-type: inline-size;
   }
   .scene {
-    --map-height: calc(100cqw / var(--map-ratio));
     position: relative;
-    aspect-ratio: 1223 / 800;
+    aspect-ratio: 3 / 2;
+    container-type: inline-size;
+    grid-area: 1 / 1;
   }
   .landscape, .paper { position: absolute; inset: 0; pointer-events: none; }
-  .paper {
-    background-image: var(--map, none);
-    background-position: center;
-    background-size: 100% 100%;
-    background-repeat: no-repeat;
-    mask-image: linear-gradient(90deg, transparent, black 4%, black 96%, transparent),
-                linear-gradient(transparent, black 4%, black 95%, transparent);
+  .landscape {
+    mask-image: linear-gradient(90deg, transparent, black 6%, black 93%, transparent),
+                linear-gradient(transparent, black 6%, black 94%, transparent);
     mask-composite: intersect;
   }
-  @media (scripting: none) {
-    .paper { background-image: url("/world/seasons/spring-day.webp"); }
-    :global(html[data-theme-type="dark"]) .paper { background-image: url("/world/seasons/spring-night.webp"); }
+  .paper {
+    background: var(--map, none) center / 100% 100% no-repeat;
+    filter: saturate(.54) contrast(1.06);
+  }
+  .world[data-season="summer"] .paper { filter: saturate(.29) brightness(1.055) contrast(1.09); }
+  .world[data-light="night"] .landscape {
+    background: #445467;
+    --garden-brightness: .83;
+  }
+  .world[data-light="night"] .paper {
+    filter: grayscale(.84) contrast(1.12);
+    mix-blend-mode: luminosity;
+    opacity: .58;
   }
   header {
-    position: absolute;
-    z-index: 4;
-    inset: 2% 2.5% auto;
+    grid-area: 1 / 2;
+    height: 100%;
     display: flex;
+    flex-direction: column;
     justify-content: space-between;
     align-items: center;
-    pointer-events: none;
+    padding: 4cqw 0;
   }
   h1 {
-    display: flex;
-    align-items: center;
-    font: 400 clamp(28px, 4.05cqw, 84px)/1.2 var(--font-brush);
+    writing-mode: vertical-rl;
+    padding: 0;
+    letter-spacing: .13em;
+    font: 400 5.3cqw/1 var(--font-brush);
+    color: var(--ink);
   }
   h1 small {
-    writing-mode: vertical-rl;
-    font: 400 .23em/1.2 var(--font-brush);
-    margin-left: .45em;
-    padding: .3em .12em;
-    background: #a03824;
+    display: inline-block;
+    vertical-align: middle;
+    font: 400 .26em/1.1 var(--font-brush);
+    letter-spacing: .04em;
+    margin-top: .6em;
+    padding: .27em .12em;
+    background: #a03824 url("/world/ink/stone.svg");
     color: #fff2d8;
-    border: 1px solid #a03824;
-    box-shadow: inset 0 0 0 1px #ffdec5;
-    border-radius: 2px;
+    border-radius: .1em;
+    rotate: -2deg;
   }
-  .controls {
+  .seasons { display: flex; flex-direction: column; align-items: center; }
+  .seasons button {
+    width: 4.55cqw;
+    height: 4.55cqw;
+    position: relative;
+    display: grid;
+    place-items: center;
+    font: 400 2.07cqw/1 var(--font-brush);
+    color: inherit;
+  }
+  .seasons button:hover, .seasons button[aria-pressed=true] { color: var(--seal); }
+  .seasons button[aria-pressed=true]::before {
+    content: "";
+    position: absolute;
+    inset: 12%;
+    border: 1px solid;
+    border-radius: 49% 45% 51% 46%;
+    transform: rotate(12deg);
+  }
+  .margin {
+    grid-column: 1 / -1;
     display: flex;
     align-items: center;
-    gap: .5rem;
-    pointer-events: auto;
+    justify-content: space-between;
+    position: relative;
+    margin: .32rem 2.2% 0;
+    font-size: clamp(14px, 1.2cqw, 19px);
   }
-  .guide {
-    display: none;
-    place-content: center;
+  .caption {
+    position: absolute;
+    inset-inline: 0;
+    display: flex;
+    justify-content: center;
     align-items: center;
-    min-height: 48px;
-    color: var(--ink);
-    letter-spacing: .16em;
-    font-size: clamp(14px, 2.5cqw, 17px);
+    gap: 1em;
+    pointer-events: none;
+    letter-spacing: .18em;
+    opacity: .79;
   }
-  .guide::before, .guide::after {
+  .caption::before, .caption::after {
     content: "";
-    width: 12cqw;
+    width: 5.4cqw;
     height: 1px;
     background: linear-gradient(90deg, transparent, var(--line));
   }
-  .guide::after { transform: rotate(180deg); }
-  .guide p { opacity: .77; }
-  .guide .tap, .visit:not([hidden]) ~ p { display: none; }
-  .visit {
-    padding: .7em 1em;
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    color: var(--seal);
-    font: 1.1em/1.25 var(--font-heading);
-    letter-spacing: .12em;
-  }
+  .caption::after { transform: rotate(180deg); }
+  .detail:empty, .caption:has(.detail:not(:empty)) .default { display: none; }
   .lantern {
     position: absolute;
-    top: 43%;
-    right: 9%;
-    width: .95rem;
-    height: 1.1rem;
-    border-block: 2px solid #704318;
-    border-radius: 45%;
-    background: radial-gradient(#ffeb8f, #e13916 62%);
-    box-shadow: 0 0 12px #ffae26;
+    top: -.2em;
+    right: -.29em;
+    width: .52em;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #b0311b;
+    border: 1px solid #fff2db;
   }
-  .lantern::after { content: ""; position: absolute; top: 100%; left: 45%; height: .48rem; border-left: 2px solid #bf3315; }
-  @media (orientation: portrait) {
-    .garden { width: 100%; padding-block: 1.1rem; }
-    header { position: relative; inset: auto; margin: 0 5% clamp(1rem, 5svh, 4rem); }
-    h1 { font-size: clamp(29px, 8.2cqw, 55px); }
-    h1 small { font-size: .29em; }
-    .controls { gap: .4rem; }
-    .guide { display: flex; gap: .9em; margin-top: clamp(.8rem, 4svh, 3.5rem); }
+  @media (max-aspect-ratio: 5/4) {
+    .garden { width: 100%; padding: 1.25rem 0; display: flex; flex-direction: column; gap: clamp(.8rem, 3.7svh, 3rem); }
+    .scene { width: 100%; }
+    header { padding: 0; height: auto; width: 92%; flex-direction: row; }
+    h1 { writing-mode: horizontal-tb; font-size: min(8.5cqw, 8svh); }
+    h1 small { writing-mode: vertical-rl; margin: 0 0 0 .5em; }
+    .seasons { flex-direction: row; }
+    .seasons button { width: 8.4cqw; height: 8.4cqw; font-size: min(4.2cqw, 2.3rem); }
+    .margin { width: 92%; margin: 0; }
   }
-  @media (max-aspect-ratio: 3/5) {
-    header { flex-direction: column; gap: 1.3rem; }
-    h1 { font-size: clamp(38px, 12cqw, 65px); }
-    .controls { gap: .75rem; }
+  @media (max-aspect-ratio: 4/5) {
+    .garden { gap: min(5svh, 2.75rem); }
+    header { flex-direction: column; gap: 2svh; }
+    h1 { font-size: min(13cqw, 8svh); }
+    .seasons button { width: min(14cqw, 4.8rem); height: min(12cqw, 4.6rem); font-size: min(6.5cqw, 2.3rem); }
+    .seasons button[aria-pressed=true]::before { inset: 9% 15%; }
+    .margin { flex-wrap: wrap; row-gap: 3svh; }
+    .caption { position: relative; order: -1; width: 100%; font-size: 16px; }
+    .caption::before, .caption::after { width: 12cqw; }
   }
-  @media (any-pointer: coarse) {
-    .guide .tap { display: block; }
-    .guide .hover, .guide .visit:not([hidden]) ~ .tap { display: none; }
+  @media (max-height: 470px) and (min-aspect-ratio: 5/4) {
+    .garden { width: min(100%, calc(166svh - 70px)); }
+    .margin { margin-top: 0; }
+    .seasons button { font-size: max(14px, 2.5cqw); height: 5.3cqw; width: 5.3cqw; }
+    .caption { font-size: 12px; }
+    .caption::before, .caption::after { display: none; }
   }
-  @media (max-width: 365px) and (min-aspect-ratio: 3/5) {
-    h1 small { display: none; }
-    header { margin-inline: 3%; }
+  @media (scripting: none) {
+    .paper { background-image: url("/world/ink/summer.webp"); }
+    .seasons, .margin { display: none; }
   }
 </style>

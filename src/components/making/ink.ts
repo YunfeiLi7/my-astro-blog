@@ -83,9 +83,19 @@ const fragment = `
   }
 `;
 
-export function createInk(canvas: HTMLCanvasElement) {
-  const gl = canvas.getContext("webgl", { antialias: false, depth: false, powerPreference: "low-power" });
-  const grains = growWillow();
+export async function createInk(canvas: HTMLCanvasElement, subject: string, signal: AbortSignal) {
+  let grains: Float32Array;
+  if (subject === "willow") {
+    grains = growWillow();
+  } else {
+    const { prepareSubject, paintSubject } = await import("./subjects");
+    await prepareSubject(subject);
+    if (signal.aborted) return;
+    grains = paintSubject(subject);
+  }
+  let gl: WebGLRenderingContext | null;
+  try { gl = canvas.getContext("webgl", { antialias: false, depth: false, powerPreference: "low-power" }); }
+  catch { gl = null; }
   if (!gl) return canvasInk(canvas, grains);
   const program = gl.createProgram()!;
   const buffer = gl.createBuffer();
@@ -97,6 +107,11 @@ export function createInk(canvas: HTMLCanvasElement) {
     gl.deleteShader(shader);
   }
   gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    gl.deleteBuffer(buffer);
+    gl.deleteProgram(program);
+    throw new Error("Unable to link the ink shader");
+  }
   gl.useProgram(program);
   gl.enable(gl.BLEND);
   gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -164,12 +179,13 @@ export function smooth(t: number) {
 
 // Low-density CPU edition for browsers with hardware acceleration disabled.
 function canvasInk(canvas: HTMLCanvasElement, grains: Float32Array) {
-  const ctx = canvas.getContext("2d")!;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas rendering unavailable");
   const day = ["#ad482c", "#213a32", "#395143", "#58704b", "#738e54"];
   const dusk = ["#ffe4ac", "#dfc79d", "#b2c7a5", "#88b699", "#6eac89"];
   const swatches = Array.from({ length: 4096 }, (_, i) => "#" + i.toString(16).padStart(3, "0"));
   let landing: Landing;
-  const skip = stride * 6;
+  const skip = stride * (navigator.hardwareConcurrency <= 4 ? 8 : 6);
   return {
     prepare() {
       landing = sampleCatalogue(canvas.getBoundingClientRect(), Math.ceil(grains.length / skip));

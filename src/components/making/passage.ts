@@ -3,7 +3,7 @@ import { smooth } from "./ink";
 type Point = { clientX: number; clientY: number };
 type View = "cover" | "flying" | "collection";
 
-// The album is the normal document. Lock it while the fixed painting is in
+// The destination is the normal document. Lock it while the fixed painting is in
 // front, then hand scrolling, links and focus back to the original elements.
 export function passage(
   cover: HTMLElement,
@@ -12,17 +12,23 @@ export function passage(
   signal: AbortSignal,
 ) {
   const enter = cover.querySelector<HTMLElement>(".enter")!;
-  const back = document.querySelector<HTMLButtonElement>("#return-willow")!;
-  const page = document.querySelectorAll<HTMLElement>("#navbar, .reading-layout, footer, #scroll-to-top");
-  back.hidden = false;
+  const fallback = document.querySelector<HTMLButtonElement>("[data-ink-default]")!;
+  const back = document.querySelector<HTMLButtonElement>("#ink-content [data-ink-return]") ?? fallback;
+  const page = document.querySelectorAll<HTMLElement>("#navbar, #ink-content, footer, #scroll-to-top");
+  back.dataset.inkReturn = "";
+  if (back !== fallback) back.hidden = false;
   const origin: [number, number] = [0.6, 0.5];
   let view: View, depth = 0, start = 0, from = 0, opening = false, focus = false;
   let ignoreUntil = 0, lastUp = -Infinity;
+  const updateReplay = () => { fallback.hidden = view !== "collection" || scrollY > 60; };
+  if (back === fallback) window.addEventListener("scroll", updateReplay, { signal, passive: true });
   function show(next: View) {
     view = next;
     cover.dataset.view = next;
     cover.inert = next !== "cover";
     page.forEach(node => node.inert = next !== "collection");
+    if (back === fallback) updateReplay();
+    document.dispatchEvent(new CustomEvent("ink:view", { detail: { view: next, subject: cover.dataset.subject } }));
   }
   function settle(open: boolean, restore = false) {
     depth = open ? 1 : 0;
@@ -33,13 +39,16 @@ export function passage(
     if (!restore) {
       const url = new URL(location.href);
       if (!open) url.hash = "";
-      history.replaceState({ ...history.state, makingCollection: open }, "", url);
+      history.replaceState({ ...history.state, inkCollection: open ? location.pathname : null }, "", url);
       if (focus) (open ? back : enter).focus({ preventScroll: true });
       ignoreUntil = performance.now() + 170;
     }
     schedule();
   }
-  const restore = () => settle(Boolean(location.hash || history.state?.makingCollection), true);
+  const restore = () => {
+    const direct = location.hash || new URLSearchParams(location.search).get("q");
+    settle(Boolean(direct || history.state?.inkCollection === location.pathname), true);
+  };
   restore();
   document.addEventListener("astro:after-swap", restore, { signal });
   window.addEventListener("hashchange", restore, { signal });
@@ -69,10 +78,13 @@ export function passage(
     fly(true, undefined, !event.detail);
   }, { signal });
   back.addEventListener("click", event => fly(false, undefined, !event.detail), { signal });
-  const dialogOpen = () => document.querySelector("dialog[open]") !== null;
+  const dialogOpen = () => view === "collection" && document.querySelector(
+    "dialog[open], [data-ink-dialog], #header-menu[data-expanded], #header-menu details[open]",
+  ) !== null;
+  const interactive = (event: Event) => (event.target as Element)?.closest?.("[data-ink-interactive], textarea, select, [contenteditable]");
   document.addEventListener("wheel", event => {
     const { deltaX, deltaY } = event;
-    if (event.ctrlKey || event.shiftKey || !deltaY || Math.abs(deltaY) < Math.abs(deltaX) || dialogOpen()) return;
+    if (event.ctrlKey || event.shiftKey || !deltaY || Math.abs(deltaY) < Math.abs(deltaX) || dialogOpen() || interactive(event)) return;
     const now = performance.now();
     if (view === "collection" && (deltaY > 0 || scrollY > 1)) {
       if (deltaY < 0) lastUp = now;
@@ -87,7 +99,7 @@ export function passage(
 
   let touch: Point | undefined;
   document.addEventListener("touchstart", event => {
-    touch = event.touches.length === 1 && view !== "flying" && scrollY <= 1 && !dialogOpen()
+    touch = event.touches.length === 1 && view !== "flying" && scrollY <= 1 && !dialogOpen() && !interactive(event)
       ? event.touches[0] : undefined;
   }, { signal, passive: true });
   document.addEventListener("touchmove", event => {
@@ -106,9 +118,15 @@ export function passage(
     }
   }, { signal, passive: false });
   document.addEventListener("keydown", event => {
-    if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || dialogOpen()) return;
+    if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || dialogOpen() || interactive(event)) return;
     const target = event.target as HTMLElement;
-    if (target.closest("input,textarea,select,[contenteditable]")) return;
+    if (target.closest("input")) return;
+    if (event.key === "/" && view !== "collection") {
+      // Keep the site's search shortcut from opening a dialog behind the cover.
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
     const advance = ["PageDown", "ArrowDown"].includes(event.key)
       || ([" ", "Enter"].includes(event.key) && !target.closest("a,button"));
     const retreat = event.key === "Escape" || (scrollY <= 1 && ["PageUp", "ArrowUp"].includes(event.key));
@@ -116,12 +134,16 @@ export function passage(
       event.preventDefault();
       fly(advance, undefined, true);
     }
-  }, { signal });
+  }, { signal, capture: true });
 
   return {
     origin,
     get view() { return view; },
     finish() { settle(opening); },
+    dismiss() {
+      settle(true);
+      back.hidden = true;
+    },
     advance(now: number) {
       if (view !== "flying") return depth;
       start ||= now;

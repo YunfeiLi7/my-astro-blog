@@ -1,10 +1,11 @@
 ---
+import SemanticGarden from "@/components/semantic/SemanticGarden.astro";
 import ThemeToggle from "@components/widgets/ThemeToggle.astro";
 import { Icon } from "astro-icon/components";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { getAllPosts } from "@/utils/blogUtils";
 
-const hasArticle = (await getAllPosts()).some(post => post.id === "latent-garden");
+const hasArticle = (await getAllPosts()).some(post => !post.data.draft && post.id === "latent-garden");
 const projectHref = hasArticle ? "/blog/latent-garden/" : "/garden/";
 const projectLabel = hasArticle ? "项目记录" : "花园介绍";
 ---
@@ -19,7 +20,7 @@ const projectLabel = hasArticle ? "项目记录" : "花园介绍";
   animateType="fade-up"
 >
   <div slot="fullscreen" class="semantic-garden-page">
-    <aside class="garden-rail" aria-label="语义花园导航">
+    <aside class="garden-rail" aria-label="语义花园导航" data-ink-interactive>
       <a class="rail-button rail-back" href="/world/" aria-label="返回别苑" data-tooltip="返回别苑">
         <Icon name="lucide:arrow-left" class="h-[18px] w-[18px]" />
       </a>
@@ -35,6 +36,10 @@ const projectLabel = hasArticle ? "项目记录" : "花园介绍";
       </div>
 
       <nav class="rail-actions" aria-label="花园工具">
+        <button class="rail-button" type="button" data-ink-return hidden aria-label="回到画卷" data-tooltip="回到画卷">
+          <Icon name="lucide:scroll" class="h-[18px] w-[18px]" />
+        </button>
+
         <a
           class="rail-button rail-project"
           href={projectHref}
@@ -51,7 +56,7 @@ const projectLabel = hasArticle ? "项目记录" : "花园介绍";
           <section class="garden-about-panel" aria-labelledby="garden-about-title">
             <p class="about-index">GARDEN NOTE · 01</p>
             <h2 id="garden-about-title">文章之间，也有距离</h2>
-            <p>地图按照内容语义排列文章与项目。位置越近，内容通常越相似；颜色对应分类，标签用于继续筛选。</p>
+            <p>地图按照内容语义排列文章与项目。位置越近，内容通常越相似。颜色对应分类，连线标出相近的文章。</p>
             <div class="about-links">
               <a href={projectHref}>阅读{projectLabel}</a>
               <a href="https://github.com/ZhouYinLong-lab/Latent-Garden" target="_blank" rel="noopener noreferrer">查看源码</a>
@@ -75,27 +80,7 @@ const projectLabel = hasArticle ? "项目记录" : "花园介绍";
     </aside>
 
     <main class="garden-stage">
-      <iframe
-        id="semantic-garden-frame"
-        src="https://latent-garden.zylatent.com/?embed=1&theme=obsidian&v=10"
-        title="寒柳别苑语义地图"
-        loading="eager"
-        referrerpolicy="strict-origin-when-cross-origin"
-      ></iframe>
-
-      <div class="garden-loader" id="garden-loader" aria-live="polite">
-        <div class="loader-orbit" aria-hidden="true">
-          <span><Icon name="lucide:sprout" class="h-6 w-6" /></span>
-        </div>
-        <div class="loader-copy">
-          <strong>正在展开花园</strong>
-          <span>读取语义坐标与近邻关系</span>
-        </div>
-      </div>
-
-      <noscript>
-        <p class="garden-noscript">需要启用 JavaScript 才能浏览语义地图。</p>
-      </noscript>
+      <SemanticGarden immersive />
     </main>
   </div>
 </BaseLayout>
@@ -369,105 +354,15 @@ const projectLabel = hasArticle ? "项目记录" : "花园介绍";
     box-shadow: inset 10px 0 24px rgba(45, 60, 43, 0.06);
   }
 
-  #semantic-garden-frame {
-    position: absolute;
-    inset: 0;
-    display: block;
-    width: 100%;
-    height: 100%;
-    border: 0;
-    background: var(--paper);
-  }
-
-  .garden-loader {
-    position: absolute;
-    inset: 0;
-    z-index: 5;
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    gap: 1.25rem;
-    pointer-events: none;
-    color: var(--rail-text);
-    background: radial-gradient(circle at 50% 44%, var(--paper), oklch(var(--b2)) 31rem);
-    animation: loader-dismiss 420ms ease 2.2s forwards;
-    transition: visibility 420ms ease, opacity 420ms ease;
-  }
-
-  .garden-stage.is-loaded .garden-loader {
-    visibility: hidden;
-    opacity: 0;
-  }
-
-  .loader-orbit {
-    display: grid;
-    width: clamp(12rem, 28vw, 18rem);
-    aspect-ratio: 1;
-    place-items: center;
-    border: 1px solid var(--rail-line);
-    border-radius: 50%;
-    background:
-      repeating-radial-gradient(circle, transparent 0 2.25rem, oklch(var(--p) / 0.16) 2.28rem 2.34rem),
-      repeating-conic-gradient(from 0deg, var(--rail-hover) 0 1deg, transparent 1deg 45deg);
-  }
-
-  .loader-orbit span {
-    display: grid;
-    width: 3.35rem;
-    height: 3.35rem;
-    place-items: center;
-    border: 1px solid var(--rail-line);
-    border-radius: 50%;
-    color: var(--rail-accent);
-    background: var(--paper);
-    box-shadow: 0 12px 40px rgba(66, 86, 58, 0.12);
-    animation: loader-breathe 1.8s ease-in-out infinite;
-  }
-
-  .loader-copy {
-    text-align: center;
-  }
-
-  .loader-copy strong,
-  .loader-copy span {
-    display: block;
-  }
-
-  .loader-copy strong {
-    font: 500 1.1rem/1.3 var(--font-wenkai);
-    letter-spacing: 0.08em;
-  }
-
-  .loader-copy span {
-    margin-top: 0.35rem;
-    color: var(--rail-muted);
-    font-size: 0.85rem;
-  }
-
-  .garden-noscript {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    z-index: 8;
-    margin: 0;
-    color: var(--rail-text);
-    transform: translate(-50%, -50%);
-  }
-
-  @keyframes loader-breathe {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.07); }
-  }
-
-  @keyframes loader-dismiss {
-    to { visibility: hidden; opacity: 0; }
+  .garden-rail [data-ink-return][hidden] {
+    display: none !important;
   }
 
   @media (max-width: 900px) {
     .semantic-garden-page {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto minmax(0, 1fr);
-      min-height: 30rem;
+      min-height: 36rem;
     }
 
     .garden-rail {
@@ -564,18 +459,13 @@ const projectLabel = hasArticle ? "项目记录" : "花园介绍";
   }
 
   @media (max-width: 410px) {
+    .signature-mark,
     .signature-copy p {
       display: none;
     }
 
     .garden-rail {
       gap: 0.4rem;
-    }
-  }
-
-  @media (max-width: 365px) {
-    .signature-mark {
-      display: none;
     }
   }
 
@@ -602,26 +492,13 @@ const projectLabel = hasArticle ? "项目记录" : "花园介绍";
 </style>
 
 <script>
-  const setupSemanticGarden = () => {
-    const frame = document.querySelector<HTMLIFrameElement>("#semantic-garden-frame");
-    const stage = document.querySelector<HTMLElement>(".garden-stage");
+  document.addEventListener("astro:page-load", () => {
     const about = document.querySelector<HTMLDetailsElement>(".garden-about");
-
-    if (frame && stage && !frame.dataset.loadBound) {
-      frame.dataset.loadBound = "true";
-      const revealMap = () => stage.classList.add("is-loaded");
-      frame.addEventListener("load", revealMap, { once: true });
-      window.setTimeout(revealMap, 1800);
-    }
-
-    if (about && !about.dataset.outsideBound) {
-      about.dataset.outsideBound = "true";
-      document.addEventListener("pointerdown", (event) => {
-        if (about.open && !about.contains(event.target as Node)) about.open = false;
-      });
-    }
-  };
-
-  document.addEventListener("astro:page-load", setupSemanticGarden);
-  setupSemanticGarden();
+    if (!about) return;
+    const close = (event: PointerEvent) => {
+      if (about.open && !about.contains(event.target as Node)) about.open = false;
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("astro:before-swap", () => document.removeEventListener("pointerdown", close), { once: true });
+  });
 </script>

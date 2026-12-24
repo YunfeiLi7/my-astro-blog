@@ -6,6 +6,8 @@ import Navbar from "@components/Navbar.astro";
 import Sidebar from "@components/Sidebar.astro";
 import MobileTOC from "@components/widgets/MobileTOC.astro";
 import ScrollToTop from "@components/widgets/ScrollToTop.astro";
+import InkScroll from "@components/making/InkScroll.astro";
+import { chapter } from "@components/world/places";
 import {
   SITE_DESCRIPTION,
   SITE_FAVICON,
@@ -36,6 +38,7 @@ const {
 
 // 🧠 智能判断：当前是否为具体的“博客文章页”
 const pathname = Astro.url.pathname;
+const opening = chapter(pathname);
 const isAutoBlogPost =
   pathname.startsWith("/blog/") &&
   !pathname.includes("/category") &&
@@ -67,6 +70,7 @@ const useGallery = !immersive && Astro.props.bgImage === undefined
     <Header title={title} description={seoDescription} favicon={SITE_FAVICON} image={image} />
     <title>{`${title} | ${SITE_TAB}`}</title>
     
+    {opening && opening.subject !== "willow" && <link rel="preload" as="image" href="/world/ink/summer.webp" fetchpriority="high" />}
     {!useGallery && resolvedBgImageDark && <link rel="preload" as="image" href={resolvedBgImageDark} fetchpriority="high" />}
     {!useGallery && bgImageLight && <link rel="preload" as="image" href={bgImageLight} fetchpriority="high" />}
 
@@ -120,16 +124,16 @@ const useGallery = !immersive && Astro.props.bgImage === undefined
       </div>
     )}
 
-    <slot name="overture" />
+    {opening && <InkScroll {...opening} />}
     {!hideNavigation && <Navbar />}
 
     {/* 这里动态绑定了动画类型 animate-cinematic 或是 animate-fade-up */}
     {immersive ? (
-      <div class={`w-full flex-grow animate-${animateType}`}>
+      <div id={opening && "ink-content"} class={`w-full flex-grow animate-${animateType}`}>
         <slot name="fullscreen" />
       </div>
     ) : (
-      <div class:list={["flex-grow", `animate-${animateType}`, { "reading-layout site-width": !isHome }]}>
+      <div id={opening && "ink-content"} class:list={["flex-grow", `animate-${animateType}`, { "reading-layout site-width": !isHome }]}>
         <main class="min-w-0 flex flex-col gap-5">
           <slot />
         </main>
