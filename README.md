@@ -14,6 +14,24 @@
 
 </div>
 
+## 寒柳别苑 · 改版预览
+
+首页沿用 [庭院地图](src/pages/world/index.astro) 的昼夜手绘图。点「游览庭院」可以走进画中的八处房间，点「翻阅博客」可以直接读文章。按 `/` 打开搜索。
+
+![寒柳别苑日间首页](docs/preview/light.jpg)
+
+[夜间首页](docs/preview/dark.jpg) · [文章阅读与目录](docs/preview/reading.jpg) · [别苑画廊](docs/preview/gallery.jpg)
+
+<details>
+<summary>手机端昼夜对照</summary>
+
+<p align="center">
+  <img src="docs/preview/mobile-light.jpg" alt="手机端日间首页" width="42%">
+  <img src="docs/preview/mobile-dark.jpg" alt="手机端夜间首页" width="42%">
+</p>
+
+</details>
+
 ## 关于
 
 **寒柳别苑** — 柳含知的个人技术博客。南京大学智能科学与技术专业在读，主攻 AI、全栈开发与创意技术。
@@ -30,7 +48,9 @@
 
 ## 特性
 
-- 浅色 / 深色模式 (lemonade + forest)
+- 米纸与青墨两套主题，保留原有主题标识和访客偏好。配色见 [Tailwind 配置](tailwind.config.mjs)。
+- 页脚画廊与全屏背景共用[画作清单](src/components/paintings.ts)，日间 39 条、夜间 42 条，支持暂停、前后切换和全画欣赏。图源见[馆藏记录](public/background/gallery/README.md)。
+- 站名采用 [Ma Shan Zheng](https://github.com/google/fonts/tree/main/ofl/mashanzheng) 的[题字子集](src/styles/hanliu-title.woff2)，附 [OFL 1.1 许可](public/fonts/OFL-MaShanZheng.txt)。正文采用霞鹜文楷，代码采用 JetBrains Mono。
 - 10 种语言界面 (zh / en / fr / ja / ko / es / de / ru / pt / it)
 - Pagefind 全文搜索
 - TailwindCSS + daisyUI 响应式设计
