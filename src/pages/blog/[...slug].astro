@@ -10,6 +10,7 @@ import Giscus from "@/components/comments/Giscus.astro";
 import MainCard from "@/components/MainCard.astro";
 import SemanticNeighbors from "@/components/SemanticNeighbors.astro";
 import PageViews from "@/components/widgets/PageViews.astro";
+import WillowBacklinks from "@/components/willow/Backlinks.astro";
 
 export async function getStaticPaths() {
   const posts = await getCollection("blog");
@@ -111,6 +112,7 @@ const relatedPosts = visiblePosts
         class="prose max-w-none prose-headings:scroll-mt-20 prose-img:rounded-xl prose-img:mx-auto"
       >
         <Content />
+        {!blog.data.draft && <WillowBacklinks path={`/blog/${blog.id}/`} />}
         <License
           url={url}
           title={blog.data.title}

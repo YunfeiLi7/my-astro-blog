@@ -14,6 +14,16 @@
 
 </div>
 
+## 折柳 · 与朋友共写回忆
+
+[操作录屏](docs/preview/willow.webm?raw=true) · [手机画面](docs/preview/willow-mobile.jpg) · [展开旧笺](docs/preview/willow-letter.jpg) · [给园主的开通指南](docs/willow-supabase.md)
+
+![折柳，临水的柳枝上悬着写有旧事的纸笺](docs/preview/willow.jpg)
+
+点庭院柳枝旁的「折柳」朱印进入 `/willow/`。按关系或年份选一枝，点「起风了」随机读一枚旧笺。笺下的小红坠标出同一段故事里有几次落款。右上角的「折柳集」能按年份、署名和正文查找。
+
+首批十枚笺摘自柳含知的[公开旧文](src/data/willow.json)，以发文日为笺上日期。没有数据库也能读笺。开通共写后，园主可在空绳或旧笺上生成一份邀请，朋友无需账号即可投稿。园主通过后才会公开。过客可以写飘笺，园主也可以把一段话封存到未来。
+
 ## 寒柳别苑 · 四时庭院
 
 [观看 28 秒交互演示](docs/preview/courtyard.webm?raw=true) · [九幅开场一览](docs/preview/album.jpg) · [手机庭院](docs/preview/courtyard-mobile.jpg) · [四季与操作说明](docs/world-seasons.md)

@@ -28,6 +28,11 @@ site:
       href: /chores/making
       svg: "material-symbols:code-blocks-outline-rounded"
       target: _self
+    - id: willow
+      text: 折柳
+      href: /willow
+      svg: "material-symbols:eco-outline-rounded"
+      target: _self
     - id: chores
       text: 别苑杂务 # 🌟 升级为大分支
       href: /chores

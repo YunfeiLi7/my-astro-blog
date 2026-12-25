@@ -14,7 +14,14 @@ export const places = [
   {
     subject: "willow", href: "/chores/making/", title: "造物录", description: "亲手做过的项目与实验",
     mark: "造物树", x: 363, y: 255,
-    hit: "M195 513L277 435L291 300L453 184L578 227L631 329L715 421L803 483L757 573L537 680L373 660L283 593L183 578Z",
+    hit: "M195 513L277 435L291 300L453 184L578 227L631 329L543 355L510 479L537 680L373 660L283 593L183 578Z",
+  },
+  {
+    // The projecting bough opens the interactive tree directly. The trunk
+    // and crown still open the project catalogue through its ink painting.
+    subject: "bough", href: "/willow/", title: "折柳", description: "与故人共系一笺，记下相逢",
+    mark: "折柳", x: 614, y: 490, standalone: true,
+    hit: "M631 329L715 421L803 483L757 573L537 680L510 479L543 355Z",
   },
   {
     subject: "rocks", href: "/chores/garden/", title: "语义花园", description: "循文意远近寻相邻篇章",
@@ -52,7 +59,9 @@ interface Chapter { title: string; description: string; subject: string }
 
 // The other entrances in a chapter share its landmark. Never interpose a
 // painting on individual articles, filtered requests or later result pages.
-const chapters = new Map<string, Chapter>(places.map(place => [place.href, place]));
+const chapters = new Map<string, Chapter>(
+  places.filter(place => !place.standalone).map(place => [place.href, place])
+);
 for (const [href, subject, title, description] of [
   ["/garden/", "rocks", "花园小记", "认识文章之间的距离"],
   ["/chores/map/", "boat", "旅蚁足迹", "在地图上循访旧日行踪"],

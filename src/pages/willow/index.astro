@@ -1,0 +1,23 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import Willow from "@/components/willow/Willow";
+import { getAllPosts, sortPostsByDate } from "@/utils/blogUtils";
+import seeds from "@/data/willow.json";
+import type { Note } from "@/components/willow/api";
+
+const posts = sortPostsByDate(await getAllPosts()).filter(p => !p.data.draft)
+  .map(({id, data}) => ({href: "/blog/" + id + "/", title: data.title}));
+---
+<BaseLayout title="折柳" description="把与故人的相逢、别离和重逢，一枚一枚系在寒柳上。"
+  bgImage="" bgImageLight="" bgImageDark="" immersive hideNavigation animateType="none">
+  <main slot="fullscreen">
+    <Willow seeds={seeds as Note[]} posts={posts} client:load />
+    <noscript>
+      <section class="site-width py-8">
+        <h2>折柳集</h2>
+        {seeds.map(entry => <article class="my-6"><h3>{entry.title} · {entry.date}</h3>
+          <p>{entry.body}</p>{entry.link && <a href={entry.link}>读原文</a>}</article>)}
+      </section>
+    </noscript>
+  </main>
+</BaseLayout>

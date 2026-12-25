@@ -2,9 +2,12 @@
 import ThemeToggle from "@components/widgets/ThemeToggle.astro";
 import { Icon } from "astro-icon/components";
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import WillowBacklinks from "@/components/willow/Backlinks.astro";
+import notes from "@/data/willow.json";
 
 const mapUrl = "https://map.zylatent.com/";
 const articleUrl = "/blog/dog-map/";
+const stations = Object.fromEntries(notes.filter(n => n.map).map(n => [n.map, n.place]));
 ---
 
 <BaseLayout
@@ -72,9 +75,15 @@ const articleUrl = "/blog/dog-map/";
     </aside>
 
     <main class="dog-map-stage">
+      <div class="map-station" data-stations={JSON.stringify(stations)}>
+        <strong hidden></strong>
+        <WillowBacklinks path="/chores/map/" />
+        <a class="all-stations" hidden href="/chores/map/#dog-map-frame">查看全部足迹</a>
+      </div>
+
       <iframe
         id="dog-map-frame"
-        src={mapUrl}
+        data-src={mapUrl}
         title="旅蚁足迹个人路线地图"
         loading="eager"
         allow="fullscreen"
@@ -323,16 +332,39 @@ const articleUrl = "/blog/dog-map/";
 
   .dog-map-stage {
     position: relative;
+    display: flex;
+    flex-direction: column;
     min-width: 0;
     min-height: 0;
     background: var(--paper);
   }
 
+  .map-station:has(> :not([hidden])) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .2rem 1.25rem;
+    padding: .6rem 1rem;
+    border-bottom: 1px solid var(--rail-line);
+    max-height: 26svh;
+    overflow-y: auto;
+  }
+
+  .all-stations {
+    margin-inline-start: auto;
+    color: var(--rail-accent);
+    text-decoration: underline;
+    text-underline-offset: .25em;
+    padding-block: .4rem;
+    font-size: .9rem;
+  }
+
   #dog-map-frame {
     display: block;
+    flex: 1 1 0;
     width: 100%;
     height: 100%;
-    min-height: 34rem;
+    min-height: 0;
     border: 0;
     background: var(--paper);
   }
@@ -472,10 +504,6 @@ const articleUrl = "/blog/dog-map/";
       min-height: 0;
     }
 
-    #dog-map-frame {
-      min-height: 0;
-    }
-
     .dog-map-loader {
       top: 0.75rem;
       left: 0.75rem;
@@ -518,14 +546,44 @@ const articleUrl = "/blog/dog-map/";
 </style>
 
 <script>
+  // Dog-Map is a separate application with no URL for focusing a marker.
+  // For a willow station only, open the coordinates on an embedded OSM map.
+  function mapStation() {
+    const point = new URLSearchParams(location.search).get("station");
+    if (!point || !/^-?\d{1,2}(?:\.\d{1,8})?,-?\d{1,3}(?:\.\d{1,8})?$/.test(point)) return;
+    const [lat, lon] = point.split(",").map(Number);
+    if (Math.abs(lat) > 85 || Math.abs(lon) > 180) return;
+    const bbox = [lon - .025, lat - .015, lon + .025, lat + .015].join(",");
+    const params = new URLSearchParams({ bbox, layer: "mapnik", marker: point });
+    const base = "https://www.openstreetmap.org";
+    return {
+      point,
+      src: base + "/export/embed.html?" + params,
+      href: base + "/?mlat=" + lat + "&mlon=" + lon + "#map=14/" + lat + "/" + lon,
+    };
+  }
+
   function setupDogMap() {
     const frame = document.querySelector<HTMLIFrameElement>("#dog-map-frame");
     const stage = document.querySelector<HTMLElement>(".dog-map-stage");
-    if (!frame || !stage) return;
+    if (!frame || !stage || frame.hasAttribute("src")) return;
 
     const revealMap = () => stage.classList.add("is-loaded");
     frame.addEventListener("load", revealMap, { once: true });
     window.setTimeout(revealMap, 2400);
+    const station = mapStation();
+    if (station) {
+      const strip = stage.querySelector<HTMLElement>(".map-station")!;
+      const names = JSON.parse(strip.dataset.stations!);
+      const name = names["/chores/map/?station=" + station.point] ?? station.point;
+      const label = strip.querySelector("strong")!;
+      label.textContent = name;
+      label.hidden = false;
+      strip.querySelector<HTMLAnchorElement>(".all-stations")!.hidden = false;
+      document.querySelector<HTMLAnchorElement>(".rail-open")!.href = station.href;
+      frame.title = "折柳足迹 · " + name;
+    }
+    frame.src = station?.src ?? frame.dataset.src!;
   }
 
   document.addEventListener("astro:page-load", setupDogMap);

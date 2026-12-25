@@ -1,0 +1,76 @@
+---
+import notes from "@/data/willow.json";
+
+interface Props { path: string }
+const { path } = Astro.props;
+const map = path === "/chores/map/";
+const matching = notes.filter(note => map ? note.map : note.link === path);
+---
+
+<nav
+  aria-label="相关折柳笺"
+  class="not-prose willow-links"
+  data-pagefind-ignore
+  data-willow-path={path}
+  hidden={map || !matching.length}
+>
+  <a class="willow-seal" href="/willow/">折柳</a>
+  {matching.map(note => (
+    <a data-station={map ? note.map : undefined} href={`/willow/#note/${note.id}`}>{note.title}</a>
+  ))}
+</nav>
+
+<style>
+  .willow-links:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem 1rem;
+    font: 1rem/1.7 var(--font-wenkai);
+    color: oklch(var(--p));
+  }
+  .willow-links[data-willow-path^="/blog/"] { margin-block: 2.5rem 1rem; }
+  .willow-links .willow-seal {
+    color: oklch(var(--s));
+    font: 1.05rem/1 var(--font-heading);
+    letter-spacing: .12em;
+    padding: .25em .24em .25em .36em;
+    border: 1px solid;
+    border-radius: .18rem;
+    transform: rotate(-3deg);
+  }
+  .willow-links :global(a:not(.willow-seal)) {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: oklch(var(--p) / .32);
+    text-underline-offset: .28em;
+    overflow-wrap: anywhere;
+    padding-block: .38rem;
+  }
+  .willow-links :global(a:hover) { color: oklch(var(--s)); }
+</style>
+
+<script>
+  import { linkedNotes } from "./api";
+
+  document.addEventListener("astro:page-load", async () => {
+    const nav = document.querySelector<HTMLElement>("[data-willow-path]");
+    if (!nav) return;
+    let path = nav.dataset.willowPath!;
+    if (path === "/chores/map/") {
+      const point = new URLSearchParams(location.search).get("station");
+      if (point) path += "?station=" + point;
+      for (const link of nav.querySelectorAll<HTMLAnchorElement>("[data-station]")) {
+        link.hidden = link.dataset.station !== path;
+        if (!link.hidden) nav.hidden = false;
+      }
+    }
+    for (const note of await linkedNotes(path)) {
+      const link = document.createElement("a");
+      link.href = "/willow/#note/" + encodeURIComponent(note.id);
+      link.textContent = note.title;
+      nav.append(link);
+      nav.hidden = false;
+    }
+  });
+</script>

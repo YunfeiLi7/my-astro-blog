@@ -7,7 +7,7 @@ import threading
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -17,6 +17,7 @@ ROOMS = {
     "/home/": ("近况", "gate", 225, 842),
     "/blog/": ("博客", "library", 892, 304),
     "/chores/making/": ("造物树", "willow", 492, 382),
+    "/willow/": ("折柳", "bough", 716, 519),
     "/chores/garden/": ("语义花园", "rocks", 181, 342),
     "/backyard/": ("会客间", "pavilion", 1364, 569),
     "/friend/": ("友链", "bridge", 971, 594),
@@ -52,7 +53,7 @@ def visit(browser, width=1280, height=800, *, touch=False, motion=False, **optio
     if os.getenv("WORLD_BASE_URL"):
         page.route_web_socket("ws://**", lambda socket: None)
     errors = []
-    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("pageerror", lambda error: errors.append((urlsplit(page.url).path, str(error))))
     page.route("https://**", lambda route: route.abort())
     try:
         yield page
@@ -95,10 +96,13 @@ def check_rooms(page, touch):
     expect(rooms).to_have_count(len(ROOMS))
     assert rooms.evaluate_all("""links => {
         const map = document.querySelector('.paper').getBoundingClientRect();
-        return links.every(link => {
-            const box = link.querySelector('.seal').getBoundingClientRect();
+        const seals = links.map(link => link.querySelector('.seal').getBoundingClientRect());
+        return links.every((link, index) => {
+            const box = seals[index];
             return box.top >= map.top && box.bottom <= map.bottom
                 && box.left >= map.left && box.right <= map.right
+                && seals.every(other => other === box || box.right < other.left || box.left > other.right
+                    || box.bottom < other.top || box.top > other.bottom)
                 && link.dataset.astroPrefetch === 'false'
                 && link.querySelector('path').getTotalLength() > 0;
         });
@@ -206,7 +210,7 @@ def check_clock(browser, base, width, height):
                 set_time(page, month, hour, minute)
                 expect_map(season, light)
         assert len(paintings) == 4, paintings
-    print(f"PASS {path} nine seals, captions, season controls and clock {width}x{height}")
+    print(f"PASS {path} {len(ROOMS)} seals, captions, season controls and clock {width}x{height}")
 
 
 def check_loading(browser, base):
@@ -274,10 +278,18 @@ def check_entrances(browser, base, touch):
             seal = page.locator(f'.room[href="{href}"] .seal')
             seal.tap() if touch else seal.click()
             expect(page).to_have_url(base + href, timeout=10000)
-            expect_cover(page, subject)
-            page.keyboard.press("PageDown")
-            expect_collection(page)
-            expect(page.locator("[data-ink-return]")).to_be_visible()
+            if href == "/willow/":
+                expect(page.locator("ink-scroll")).to_have_count(0)
+                expect(page.get_by_role("heading", name="折柳", exact=True)).to_be_visible()
+                # Exercise the hydrated tree before leaving this static shell.
+                page.locator("astro-island:not([ssr]) .w-paper").first.wait_for()
+                page.get_by_role("button", name="按年份").click()
+                expect(page.locator(".w-branches")).to_contain_text("2026")
+            else:
+                expect_cover(page, subject)
+                page.keyboard.press("PageDown")
+                expect_collection(page)
+                expect(page.locator("[data-ink-return]")).to_be_visible()
             page.evaluate("history.back()")
             page.wait_for_selector(".world[data-season]")
             expect(page.locator("ink-scroll")).to_have_count(0)
@@ -287,7 +299,7 @@ def check_entrances(browser, base, touch):
             expect_cover(page, "lotus")
             page.locator('ink-scroll a[href="/"]').click()
             page.wait_for_selector(".world[data-season]")
-    print("PASS all nine seals, chapter entry and Back by", "touch" if touch else "mouse")
+    print("PASS all seals, chapter entry and Back by", "touch" if touch else "mouse")
 
 
 def check_pond(browser, base, touch):
@@ -461,6 +473,74 @@ def check_making(browser, base, touch):
     print(f"PASS willow flight, directory and return {width}x{height}")
 
 
+def check_willow_links(browser, base):
+    # Include the narrowest desktop header as well as the mobile navigation.
+    for width, touch in [(993, False), (320, True)]:
+        with visit(browser, width, 700, touch=touch) as page:
+            load(page, base + "/chores/making/#experiments")
+            expect_collection(page)
+            link = page.locator('#experiments a[href^="/willow/"]')
+            expect(link).to_be_in_viewport()
+            assert unquote(link.get_attribute("href")) == "/willow/#branch/同行"
+            assert page.locator("#navbar .nameplate").evaluate("""el =>
+                el.getBoundingClientRect().height <= el.closest('.bar').getBoundingClientRect().height""")
+            if touch:
+                page.locator("#menu-toggle").tap()
+            entry = page.get_by_role("navigation", name="主导航").get_by_role("link", name="折柳")
+            expect(entry).to_be_in_viewport()
+            assert entry.get_attribute("href").rstrip("/") == "/willow"
+            if touch:
+                page.locator("#menu-toggle").tap()
+            else:
+                assert page.locator("#navbar .bar").evaluate("bar => bar.scrollWidth <= bar.clientWidth + 1")
+            link.tap() if touch else link.click()
+            branches = page.get_by_role("group", name="选一枝")
+            expect(branches.get_by_role("button", name="同行")).to_have_attribute("aria-pressed", "true")
+            expect(page.locator("ink-scroll")).to_have_count(0)
+    print("PASS willow navigation and shared-work branch")
+
+
+def check_letters(browser, base):
+    # Seed excerpts are available even without an account or a network.
+    for width, height, touch in [(1360, 820, False), (390, 844, True)]:
+        with visit(browser, width, height, touch=touch) as page:
+            load(page, base + "/willow/")
+            page.locator("astro-island:not([ssr]) .w-paper").first.wait_for()
+            expect(page.locator(".w-ring")).to_have_count(2)
+            expect(page.locator(".w-paper")).to_have_count(9)
+            for paper in page.locator(".w-paper").all():
+                assert paper.evaluate("""el => {
+                    const b = el.getBoundingClientRect();
+                    return el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+                }"""), "An overlapping control blocks a paper"
+            def click(name):
+                item = page.get_by_role("button", name=name, exact=True)
+                item.tap() if touch else item.click()
+            click("放大")
+            expect(page.get_by_role("button", name="回到全景")).not_to_have_text("1×")
+            click("回到全景")
+            click("按年份")
+            page.locator(".w-branches button", has_text="2025").click()
+            click("起风了")
+            expect(page.locator("dialog h2")).to_have_text("操场上看星星")
+            click("关闭")
+            click("折柳集")
+            click("2026")
+            page.get_by_role("searchbox").fill("南易")
+            page.locator("dialog .w-row", has_text="南易停下来").click()
+            expect(page.locator("dialog .w-entry")).to_have_count(2)
+            page.keyboard.press("Escape")
+            expect(page.locator("dialog")).to_have_count(0)
+            click("按关系")
+            page.get_by_role("button", name="独享一场雪").click()
+            expect(page.locator("dialog .w-attribution a")).to_have_attribute(
+                "href", "/chores/map/?station=34.26,117.19#dog-map-frame")
+            page.locator("dialog .w-source").click()
+            page.locator('.willow-links a[href$="#note/seed-snow"]').click()
+            expect(page.locator("dialog h2")).to_have_text("独享一场雪")
+    print("PASS willow papers, wind, yearbook, continuations and article roundtrip")
+
+
 def check_sections(browser, base):
     sections = {
         "/garden/": "rocks", "/chores/map/": "boat", "/chores/changelog/": "boat",
@@ -530,13 +610,15 @@ def check_direct(browser, base):
 def run(base):
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel=os.getenv("BROWSER_CHANNEL"))
-        for size in [(1280, 800), (390, 844), (844, 390), (1105, 1280)]:
+        for size in [(1280, 800), (390, 844), (320, 568), (844, 390), (1105, 1280)]:
             check_clock(browser, base, *size)
         check_loading(browser, base)
         for touch in (False, True):
             check_entrances(browser, base, touch)
             check_pond(browser, base, touch)
             check_making(browser, base, touch)
+        check_willow_links(browser, base)
+        check_letters(browser, base)
         check_reading(browser, base)
         check_direct(browser, base)
         if not os.getenv("WORLD_BASE_URL"):

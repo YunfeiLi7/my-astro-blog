@@ -122,9 +122,9 @@ const current = (href: string) => path === href ? "page" : undefined;
     align-items: center;
   }
   .bar { height: 4.65rem; justify-content: space-between; gap: 1rem; }
-  .nameplate { gap: .65rem; font: 1.85rem var(--font-brush); letter-spacing: .055em; }
+  .nameplate { gap: .65rem; font: 1.85rem var(--font-brush); letter-spacing: .055em; white-space: nowrap; }
   .nameplate svg { width: 2.45rem; color: oklch(var(--p)); }
-  nav { font-family: var(--font-heading); gap: clamp(1.15rem, 2.35vw, 2.15rem); font-size: 1.07rem; }
+  nav { font-family: var(--font-heading); gap: clamp(.9rem, 5vw - 2.2rem, 2.15rem); font-size: 1.07rem; }
   nav a, summary { position: relative; padding-block: .7rem; white-space: nowrap; }
   a:hover, summary:hover, button:hover, .active, [aria-current] { color: oklch(var(--s)); }
   .active::after {
